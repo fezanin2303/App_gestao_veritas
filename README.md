@@ -1,5 +1,7 @@
 # App gestão Véritas
 
+Aplicativo de gestão do consultório médico.
+
 Caixa do consultório. O banco de verdade fica no computador (SQLite no IndexedDB `fluxo-consultorio`). O Supabase `App_gestao_veritas` só espelha. O instalador Windows é o setup em Arquivos de Programas, não uma pasta portátil.
 
 Não misturar com o controle financeiro pessoal.
