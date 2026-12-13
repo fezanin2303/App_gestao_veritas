@@ -1,0 +1,407 @@
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { TODAY, accountBalance, categoryForService, formatMoneyInput, labelOf, matchRule, parseAmount, type Movement, type NfStatus } from "@/lib/finance/data";
+import { useFinance, type LaunchMode, type LaunchPreset } from "@/lib/finance/store";
+
+type Draft = LaunchPreset;
+const field = "h-11 w-full rounded-xl border border-line bg-ink px-3 text-sm text-fg outline-none";
+
+function emptyDraft(categoryId: string, accountId: string, methodId: string): Draft {
+  return {
+    mode: "in",
+    at: TODAY,
+    time: "08:00",
+    amount: "",
+    categoryId,
+    methodId,
+    accountId,
+    centerId: "clinica",
+    description: "",
+    party: "",
+    serviceId: "consulta",
+    payerId: "unimed",
+    partnerId: "",
+    counterAccountId: "",
+    nf: "emitida",
+    billId: "",
+  };
+}
+
+function modeOf(item: Movement): LaunchMode {
+  if (item.nature === "retirada") return "retirada";
+  return item.direction;
+}
+
+function fromMovement(item: Movement): Draft {
+  return {
+    mode: modeOf(item),
+    at: item.at,
+    time: item.time,
+    amount: formatMoneyInput(item.amount),
+    categoryId: item.categoryId,
+    methodId: item.methodId,
+    accountId: item.accountId,
+    centerId: item.centerId,
+    description: item.description,
+    party: item.party,
+    serviceId: item.serviceId,
+    payerId: item.payerId,
+    partnerId: item.partnerId,
+    counterAccountId: item.counterAccountId,
+    nf: item.nf,
+    billId: item.billId,
+  };
+}
+
+export function LaunchDialog() {
+  const composer = useFinance((state) => state.composer);
+  const movements = useFinance((state) => state.movements);
+  const accounts = useFinance((state) => state.accounts);
+  const categories = useFinance((state) => state.categories);
+  const services = useFinance((state) => state.services);
+  const payers = useFinance((state) => state.payers);
+  const methods = useFinance((state) => state.methods);
+  const centers = useFinance((state) => state.centers);
+  const partners = useFinance((state) => state.partners);
+  const rules = useFinance((state) => state.rules);
+  const closeLaunch = useFinance((state) => state.closeLaunch);
+  const saveMovement = useFinance((state) => state.saveMovement);
+  const removeMovement = useFinance((state) => state.removeMovement);
+  const [draft, setDraft] = useState<Draft>(() => emptyDraft("consultas", "bb", "pix"));
+  const [keep, setKeep] = useState(false);
+  const [armed, setArmed] = useState(false);
+
+  useEffect(() => {
+    if (!composer.open) return;
+    setArmed(false);
+    const state = useFinance.getState();
+    const base = emptyDraft(
+      state.categories.find((item) => item.direction === "in")?.id ?? "",
+      state.accounts[0]?.id ?? "",
+      state.methods.find((item) => item.id === "pix")?.id ?? state.methods[0]?.id ?? "",
+    );
+    base.partnerId = state.partners[0]?.id ?? "";
+    base.counterAccountId = state.accounts.find((item) => item.id !== base.accountId)?.id ?? "";
+    if (composer.editId) {
+      const found = state.movements.find((item) => item.id === composer.editId);
+      setDraft(found ? fromMovement(found) : base);
+      return;
+    }
+    const seeded = composer.preset ? { ...base, ...composer.preset } : { ...base, serviceId: state.services[0]?.id ?? "", payerId: state.payers[0]?.id ?? "" };
+    setDraft(seeded.mode === "in" ? applyRule(seeded, state) : seeded);
+  }, [composer.open, composer.editId, composer.preset]);
+
+  useEffect(() => {
+    if (!composer.open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeLaunch();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [composer.open, closeLaunch]);
+
+  if (!composer.open) return null;
+
+  const rule = draft.mode === "in" ? matchRule(rules, draft.serviceId, draft.payerId, draft.methodId) : null;
+  const amount = parseAmount(draft.amount);
+  const balance = accountBalance(draft.accountId, movements, accounts);
+  const signed = draft.mode === "in" ? 1 : -1;
+  const nextBalance = amount == null ? balance : balance + signed * amount;
+  const editing = Boolean(composer.editId);
+  const destinations = accounts.filter((item) => item.id !== draft.accountId);
+  const visibleCategories = categories.filter((item) => (draft.mode === "in" ? item.direction === "in" : item.direction === "out" && item.id !== "distribuicao"));
+
+  function patch(partial: Partial<Draft>, reapply = false) {
+    setDraft((current) => {
+      const next = { ...current, ...partial };
+      if (partial.mode === "retirada") {
+        const partner = useFinance.getState().partners.find((item) => item.id === next.partnerId) ?? useFinance.getState().partners[0];
+        return {
+          ...next,
+          nf: "nao",
+          serviceId: "",
+          payerId: "",
+          categoryId: "distribuicao",
+          partnerId: partner?.id ?? "",
+          party: partner?.name ?? next.party,
+          description: next.description && next.description !== "" ? next.description : "Retirada de lucros",
+        };
+      }
+      if (partial.mode === "out") {
+        const outCategory = useFinance.getState().categories.find((item) => item.direction === "out" && item.id !== "distribuicao");
+        return { ...next, nf: "nao", serviceId: "", payerId: "", partnerId: "", counterAccountId: "", categoryId: outCategory?.id ?? "" };
+      }
+      if (partial.mode === "transferencia") {
+        const other = useFinance.getState().accounts.find((item) => item.id !== next.accountId);
+        return {
+          ...next,
+          nf: "nao",
+          serviceId: "",
+          payerId: "",
+          partnerId: "",
+          categoryId: "",
+          methodId: "transferencia",
+          counterAccountId: next.counterAccountId && next.counterAccountId !== next.accountId ? next.counterAccountId : other?.id ?? "",
+          description: next.description || "Transferência entre contas",
+        };
+      }
+      if (partial.mode === "in" && !next.serviceId) {
+        next.serviceId = services[0]?.id ?? "";
+        next.payerId = next.payerId || payers[0]?.id || "";
+      }
+      return reapply && next.mode === "in" ? applyRule(next, useFinance.getState()) : next;
+    });
+  }
+
+  function save() {
+    const parsed = parseAmount(draft.amount);
+    if (parsed == null) {
+      toast.error("Informe um valor maior que zero.");
+      return;
+    }
+    if (!draft.description.trim()) {
+      toast.error("Escreva uma descrição.");
+      return;
+    }
+    if (!draft.accountId) {
+      toast.error("Escolha a conta.");
+      return;
+    }
+    if (draft.mode === "retirada" && !draft.partnerId) {
+      toast.error("Escolha o sócio.");
+      return;
+    }
+    if (draft.mode === "transferencia" && (!draft.counterAccountId || draft.counterAccountId === draft.accountId)) {
+      toast.error("Escolha uma conta de destino diferente.");
+      return;
+    }
+    const movement: Movement = {
+      id: composer.editId ?? `m-${crypto.randomUUID()}`,
+      at: draft.at,
+      time: draft.time || "08:00",
+      direction: draft.mode === "in" ? "in" : "out",
+      nature: draft.mode === "retirada" ? "retirada" : draft.mode === "transferencia" ? "transferencia" : "operacao",
+      amount: parsed,
+      categoryId: draft.mode === "retirada" ? "distribuicao" : draft.mode === "transferencia" ? "" : draft.categoryId,
+      methodId: draft.mode === "transferencia" ? "transferencia" : draft.methodId,
+      accountId: draft.accountId,
+      centerId: draft.centerId,
+      description: draft.description.trim(),
+      party: draft.party.trim(),
+      serviceId: draft.mode === "in" ? draft.serviceId : "",
+      payerId: draft.mode === "in" ? draft.payerId : "",
+      partnerId: draft.mode === "retirada" ? draft.partnerId : "",
+      counterAccountId: draft.mode === "transferencia" ? draft.counterAccountId : "",
+      nf: draft.mode === "in" ? draft.nf : "nao",
+      billId: draft.billId,
+    };
+    saveMovement(movement);
+    toast.success(composer.editId ? "Lançamento atualizado." : draft.mode === "retirada" ? "Retirada registrada. O lucro disponível já mudou." : "Lançamento registrado.");
+    if (keep && !composer.editId) return;
+    closeLaunch();
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end">
+      <button type="button" className="absolute inset-0 bg-ink/75" aria-label="Fechar lançamento" onClick={closeLaunch} />
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          save();
+        }}
+        className="relative flex h-full w-full max-w-md flex-col border-l border-line bg-panel"
+      >
+        <header className="flex items-center justify-between border-b border-line px-5 py-4">
+          <div>
+            <p className="text-xs text-muted">Entrada, conta ou retirada de lucros</p>
+            <h2 className="text-2xl text-fg">{editing ? "Editar lançamento" : "Novo lançamento"}</h2>
+          </div>
+          <button type="button" onClick={closeLaunch} className="h-11 px-3 text-sm text-muted">
+            Fechar
+          </button>
+        </header>
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                ["in", "Entrada"],
+                ["out", "Conta"],
+                ["retirada", "Retirada"],
+                ["transferencia", "Transferir"],
+              ] as Array<[LaunchMode, string]>
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => patch({ mode }, mode === "in")}
+                className={"h-11 rounded-xl text-sm font-semibold " + (draft.mode === mode ? (mode === "in" ? "bg-mint text-mint-ink" : mode === "retirada" ? "bg-fg text-ink" : mode === "transferencia" ? "bg-panel-2 text-fg" : "bg-clay text-clay-ink") : "border border-line text-muted")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {draft.mode === "retirada" ? (
+            <p className="rounded-xl bg-ink px-3 py-3 text-sm text-muted">Sai do banco, mas não é despesa. Reduz o lucro disponível dos sócios na hora.</p>
+          ) : null}
+          {draft.mode === "transferencia" ? (
+            <p className="rounded-xl bg-ink px-3 py-3 text-sm text-muted">Sai de uma conta e entra em outra. O lucro e as retiradas não mudam.</p>
+          ) : null}
+          {draft.mode === "in" ? (
+            <>
+              <Field label="Serviço">
+                <Select value={draft.serviceId} onChange={(serviceId) => patch({ serviceId }, true)} options={services} />
+              </Field>
+              <Field label="Convênio ou particular">
+                <Select value={draft.payerId} onChange={(payerId) => patch({ payerId }, true)} options={payers} />
+              </Field>
+            </>
+          ) : null}
+          {draft.mode === "retirada" ? (
+            <Field label="Sócio">
+              <Select
+                value={draft.partnerId}
+                onChange={(partnerId) => patch({ partnerId, party: labelOf(partners, partnerId) })}
+                options={partners}
+              />
+            </Field>
+          ) : null}
+          {draft.mode === "transferencia" ? null : (
+            <Field label="Forma de pagamento">
+              <Select value={draft.methodId} onChange={(methodId) => patch({ methodId }, draft.mode === "in")} options={methods} />
+            </Field>
+          )}
+          {draft.mode === "in" ? (
+            <p className="rounded-xl bg-ink px-3 py-3 text-sm text-muted">
+              {rule ? `Regra: ${labelOf(payers, draft.payerId)} cai em ${labelOf(accounts, rule.accountId)}.` : "Sem regra para esta combinação. Informe valor e conta."}
+            </p>
+          ) : null}
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Data">
+              <input className={field} type="date" value={draft.at} onChange={(event) => patch({ at: event.target.value })} required />
+            </Field>
+            <Field label="Hora">
+              <input className={field} type="time" value={draft.time} onChange={(event) => patch({ time: event.target.value })} required />
+            </Field>
+          </div>
+          <Field label="Valor">
+            <input className={field + " tabular-nums"} inputMode="decimal" value={draft.amount} onChange={(event) => patch({ amount: event.target.value })} placeholder="0,00" required />
+          </Field>
+          {draft.mode !== "retirada" && draft.mode !== "transferencia" ? (
+            <Field label="Categoria">
+              <Select value={draft.categoryId} onChange={(categoryId) => patch({ categoryId })} options={visibleCategories} />
+            </Field>
+          ) : null}
+          <Field label={draft.mode === "transferencia" ? "Conta de origem" : "Conta"}>
+            <Select value={draft.accountId} onChange={(accountId) => patch({ accountId, counterAccountId: draft.counterAccountId === accountId ? "" : draft.counterAccountId })} options={accounts} />
+          </Field>
+          {draft.mode === "transferencia" ? (
+            <Field label="Conta de destino">
+              <Select value={draft.counterAccountId} onChange={(counterAccountId) => patch({ counterAccountId })} options={destinations} />
+            </Field>
+          ) : null}
+          <Field label="Centro de custo">
+            <Select value={draft.centerId} onChange={(centerId) => patch({ centerId })} options={centers} />
+          </Field>
+          <Field label="Descrição">
+            <input className={field} value={draft.description} onChange={(event) => patch({ description: event.target.value })} required />
+          </Field>
+          <Field label={draft.mode === "in" ? "Paciente" : "Favorecido"}>
+            <input className={field} value={draft.party} onChange={(event) => patch({ party: event.target.value })} />
+          </Field>
+          {draft.mode === "in" ? (
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["emitida", "Emitida"],
+                  ["pendente", "Sem nota"],
+                  ["nao", "Não se aplica"],
+                ] as Array<[NfStatus, string]>
+              ).map(([value, text]) => (
+                <button key={value} type="button" onClick={() => patch({ nf: value })} className={"h-11 rounded-xl px-2 text-xs font-medium " + (draft.nf === value ? "bg-panel-2 text-fg" : "border border-line text-muted")}>
+                  {text}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {draft.mode !== "in" && amount != null && nextBalance < 0 ? <p className="text-sm text-clay">A conta fica negativa depois deste lançamento.</p> : null}
+          {!editing ? (
+            <label className="flex h-11 items-center gap-3 text-sm text-muted">
+              <input type="checkbox" checked={keep} onChange={(event) => setKeep(event.target.checked)} />
+              Manter aberto
+            </label>
+          ) : null}
+        </div>
+        <footer className="flex gap-2 border-t border-line p-4">
+          {editing ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (!armed) {
+                  setArmed(true);
+                  return;
+                }
+                if (composer.editId) removeMovement(composer.editId);
+                toast.success("Lançamento excluído.");
+              }}
+              className="h-11 rounded-xl border border-line px-3 text-sm text-clay"
+            >
+              {armed ? "Confirmar" : "Excluir"}
+            </button>
+          ) : null}
+          <button type="submit" className="h-11 flex-1 rounded-xl bg-mint text-sm font-semibold text-mint-ink">
+            Salvar
+          </button>
+        </footer>
+      </form>
+    </div>
+  );
+}
+
+function applyRule(
+  draft: Draft,
+  state: {
+    rules: ReturnType<typeof useFinance.getState>["rules"];
+    services: ReturnType<typeof useFinance.getState>["services"];
+    payers: ReturnType<typeof useFinance.getState>["payers"];
+    categories: ReturnType<typeof useFinance.getState>["categories"];
+  },
+): Draft {
+  const rule = matchRule(state.rules, draft.serviceId, draft.payerId, draft.methodId);
+  if (!rule) return draft;
+  return {
+    ...draft,
+    amount: formatMoneyInput(rule.amount),
+    accountId: rule.accountId,
+    categoryId: categoryForService(draft.serviceId, state.categories),
+    description: `${labelOf(state.services, draft.serviceId)} · ${labelOf(state.payers, draft.payerId)}`,
+    nf: draft.methodId === "dinheiro" ? "pendente" : "emitida",
+  };
+}
+
+export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs text-muted">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+export function Select({ value, onChange, options }: { value: string; onChange: (value: string) => void; options: Array<{ id: string; name: string }> }) {
+  return (
+    <select className={field} value={value} onChange={(event) => onChange(event.target.value)}>
+      {options.map((option) => (
+        <option key={option.id} value={option.id}>
+          {option.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export const fieldClass = field;
