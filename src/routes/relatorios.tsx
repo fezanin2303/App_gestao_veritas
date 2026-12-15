@@ -69,7 +69,7 @@ function Block({ title, rows, onEdit }: { title: string; rows: Array<{ id: strin
               </button>
               <span className="tabular-nums text-muted">{money(row.value)}</span>
             </div>
-            <div className="mt-1 h-2 overflow-hidden rounded-full bg-ink">
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-panel-2">
               <div className="h-full rounded-full bg-mint" style={{ width: `${(row.value / total) * 100}%` }} />
             </div>
           </li>

@@ -196,11 +196,16 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
   const bytes = await readBytes();
   database = bytes ? new SQL.Database(bytes) : new SQL.Database();
   database.run(schema);
+  if (config("geracao") !== "vazio-1") {
+    database = new SQL.Database();
+    database.run(schema);
+  }
   deviceId = config("device_id");
   if (!deviceId) {
     deviceId = crypto.randomUUID();
     put("configuracoes", "device_id", { chave: "device_id", valor: deviceId });
   }
+  put("configuracoes", "geracao", { chave: "geracao", valor: "vazio-1" });
   if (config("iniciado") !== "1") return null;
   for (const table of ["contas", "categorias", "cadastros", "socios", "regras", "recorrentes", "lancamentos", "estoque", "estoque_mov", "auditoria"]) absorb(table);
   absorb("configuracoes", "chave");

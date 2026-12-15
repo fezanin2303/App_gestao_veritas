@@ -208,7 +208,7 @@ export function LaunchDialog() {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <button type="button" className="absolute inset-0 bg-ink/75" aria-label="Fechar lançamento" onClick={closeLaunch} />
+      <button type="button" className="absolute inset-0 bg-black/40" aria-label="Fechar lançamento" onClick={closeLaunch} />
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -239,17 +239,17 @@ export function LaunchDialog() {
                 key={mode}
                 type="button"
                 onClick={() => patch({ mode }, mode === "in")}
-                className={"h-11 rounded-xl text-sm font-semibold " + (draft.mode === mode ? (mode === "in" ? "bg-mint text-mint-ink" : mode === "retirada" ? "bg-fg text-ink" : mode === "transferencia" ? "bg-panel-2 text-fg" : "bg-clay text-clay-ink") : "border border-line text-muted")}
+                className={"h-11 rounded-xl text-sm font-semibold " + (draft.mode === mode ? (mode === "in" || mode === "retirada" ? "bg-fg text-white" : mode === "transferencia" ? "border border-line bg-panel-2 text-fg" : "bg-mint text-white") : "border border-line text-fg")}
               >
                 {label}
               </button>
             ))}
           </div>
           {draft.mode === "retirada" ? (
-            <p className="rounded-xl bg-ink px-3 py-3 text-sm text-muted">Sai do banco, mas não é despesa. Reduz o lucro disponível dos sócios na hora.</p>
+            <p className="rounded-xl bg-panel-2 px-3 py-3 text-sm text-fg">Sai do banco, mas não é despesa. Reduz o lucro disponível dos sócios na hora.</p>
           ) : null}
           {draft.mode === "transferencia" ? (
-            <p className="rounded-xl bg-ink px-3 py-3 text-sm text-muted">Sai de uma conta e entra em outra. O lucro e as retiradas não mudam.</p>
+            <p className="rounded-xl bg-panel-2 px-3 py-3 text-sm text-fg">Sai de uma conta e entra em outra. O lucro e as retiradas não mudam.</p>
           ) : null}
           {draft.mode === "in" ? (
             <>
@@ -276,7 +276,7 @@ export function LaunchDialog() {
             </Field>
           )}
           {draft.mode === "in" ? (
-            <p className="rounded-xl bg-ink px-3 py-3 text-sm text-muted">
+            <p className="rounded-xl bg-panel-2 px-3 py-3 text-sm text-fg">
               {rule ? `Regra: ${labelOf(payers, draft.payerId)} cai em ${labelOf(accounts, rule.accountId)}.` : "Sem regra para esta combinação. Informe valor e conta."}
             </p>
           ) : null}

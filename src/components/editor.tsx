@@ -42,7 +42,7 @@ export function RecordEditor() {
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
-      <button type="button" className="absolute inset-0 bg-ink/75" aria-label="Fechar edição" onClick={closeEditor} />
+      <button type="button" className="absolute inset-0 bg-black/40" aria-label="Fechar edição" onClick={closeEditor} />
       <div className="relative flex h-full w-full max-w-md flex-col border-l border-line bg-panel">
         <header className="flex items-center justify-between border-b border-line px-5 py-4">
           <div>
@@ -205,7 +205,7 @@ function CategoryForm({ id, armed, arm }: { id: string | null; armed: boolean; a
       </Field>
       <div className="grid grid-cols-2 gap-2">
         {(["in", "out"] as Direction[]).map((item) => (
-          <button key={item} type="button" onClick={() => setDirection(item)} className={"h-11 rounded-xl text-sm font-semibold " + (direction === item ? "bg-mint text-mint-ink" : "border border-line text-muted")}>
+          <button key={item} type="button" onClick={() => setDirection(item)} className={"h-11 rounded-xl text-sm font-semibold " + (direction === item ? (item === "in" ? "bg-fg text-white" : "bg-mint text-white") : "border border-line text-fg")}>
             {item === "in" ? "Entrada" : "Saída"}
           </button>
         ))}

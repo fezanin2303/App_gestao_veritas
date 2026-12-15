@@ -38,7 +38,7 @@ function Contas() {
               <p className={"mt-3 font-display text-3xl tabular-nums " + (balance < 0 ? "text-clay" : "text-fg")}>{money(balance)}</p>
               <p className="mt-1 text-sm text-muted">Inicial {money(account.opening)}</p>
               <div className="mt-4 grid grid-cols-3 gap-2 text-sm">
-                <p className="text-mint">{money(flow.entradas)}</p>
+                <p className="text-fg">{money(flow.entradas)}</p>
                 <p className="text-clay">{money(flow.despesas)}</p>
                 <p className="text-fg">{money(flow.retiradas)}</p>
               </div>

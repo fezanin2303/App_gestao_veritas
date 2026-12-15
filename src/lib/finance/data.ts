@@ -78,95 +78,16 @@ export const ROLE_LABEL: Record<Role, string> = {
   admin: "Admin",
 };
 
-export const seedAccounts: Account[] = [
-  { id: "cx", name: "Caixa físico", detail: "Espécie na sala", opening: 3200 },
-  { id: "bb", name: "Banco do Brasil", detail: "Conta corrente", opening: 42000 },
-  { id: "sic", name: "Sicredi", detail: "Conta corrente", opening: 9800 },
-  { id: "pop", name: "Poupança Sicredi", detail: "Reserva", opening: 25000 },
-];
-
-export const seedCategories: Category[] = [
-  { id: "consultas", name: "Consultas", group: "Receitas", direction: "in" },
-  { id: "exames", name: "Exames", group: "Receitas", direction: "in" },
-  { id: "procedimentos", name: "Procedimentos", group: "Receitas", direction: "in" },
-  { id: "ocupacao", name: "Ocupação", group: "Despesas", direction: "out" },
-  { id: "pessoal", name: "Pessoal", group: "Despesas", direction: "out" },
-  { id: "operacional", name: "Operacional", group: "Despesas", direction: "out" },
-  { id: "admin", name: "Administrativo", group: "Despesas", direction: "out" },
-  { id: "distribuicao", name: "Distribuição de lucros", group: "Sócios", direction: "out" },
-];
-
-export const seedServices: Named[] = [
-  { id: "consulta", name: "Consulta" },
-  { id: "usg", name: "Ultrassom" },
-  { id: "prenatal", name: "Pré-natal" },
-];
-
-export const seedPayers: Named[] = [
-  { id: "particular", name: "Particular" },
-  { id: "unimed", name: "Unimed" },
-  { id: "bradesco", name: "Bradesco Saúde" },
-  { id: "sulamerica", name: "SulAmérica" },
-];
-
-export const seedMethods: Named[] = [
-  { id: "dinheiro", name: "Dinheiro" },
-  { id: "pix", name: "PIX" },
-  { id: "transferencia", name: "Transferência" },
-  { id: "cartao", name: "Cartão" },
-  { id: "debito", name: "Débito" },
-  { id: "boleto", name: "Boleto" },
-  { id: "cheque", name: "Cheque" },
-];
-
-export const seedCenters: Named[] = [
-  { id: "clinica", name: "Atendimento" },
-  { id: "adm", name: "Administrativo" },
-];
-
-export const seedPartners: Partner[] = [
-  { id: "vanessa", name: "Vanessa Klein", share: 70 },
-  { id: "cota", name: "Cota remanescente", share: 30 },
-];
-
-export const seedRules: Rule[] = [
-  { id: "r1", serviceId: "consulta", payerId: "particular", methodId: "dinheiro", accountId: "cx", amount: 350 },
-  { id: "r2", serviceId: "consulta", payerId: "particular", methodId: "pix", accountId: "bb", amount: 350 },
-  { id: "r3", serviceId: "consulta", payerId: "particular", methodId: "cartao", accountId: "bb", amount: 350 },
-  { id: "r4", serviceId: "consulta", payerId: "unimed", methodId: "pix", accountId: "sic", amount: 186.4 },
-  { id: "r5", serviceId: "consulta", payerId: "unimed", methodId: "transferencia", accountId: "sic", amount: 186.4 },
-  { id: "r6", serviceId: "consulta", payerId: "bradesco", methodId: "transferencia", accountId: "bb", amount: 210 },
-  { id: "r7", serviceId: "consulta", payerId: "sulamerica", methodId: "transferencia", accountId: "bb", amount: 248 },
-  { id: "r8", serviceId: "usg", payerId: "particular", methodId: "pix", accountId: "bb", amount: 280 },
-  { id: "r9", serviceId: "usg", payerId: "unimed", methodId: "transferencia", accountId: "sic", amount: 142.5 },
-  { id: "r10", serviceId: "prenatal", payerId: "particular", methodId: "pix", accountId: "bb", amount: 420 },
-  { id: "r11", serviceId: "prenatal", payerId: "unimed", methodId: "pix", accountId: "sic", amount: 198 },
-  { id: "r12", serviceId: "prenatal", payerId: "bradesco", methodId: "transferencia", accountId: "bb", amount: 230 },
-];
-
-export const seedBills: Bill[] = [
-  { id: "internet", day: 3, amount: 149.9, categoryId: "ocupacao", methodId: "debito", accountId: "bb", centerId: "adm", description: "Internet fibra", party: "Provedor Oeste", vary: false },
-  { id: "software", day: 3, amount: 189, categoryId: "admin", methodId: "cartao", accountId: "bb", centerId: "adm", description: "Sistema de agenda", party: "Agenda clínica", vary: false },
-  { id: "aluguel", day: 5, amount: 4800, categoryId: "ocupacao", methodId: "pix", accountId: "bb", centerId: "clinica", description: "Aluguel da sala", party: "Imobiliária Aurora", vary: false },
-  { id: "limpeza", day: 5, amount: 640, categoryId: "operacional", methodId: "pix", accountId: "bb", centerId: "clinica", description: "Limpeza da sala", party: "Limpa & Cia", vary: false },
-  { id: "contador", day: 10, amount: 890, categoryId: "admin", methodId: "boleto", accountId: "bb", centerId: "adm", description: "Honorários contábeis", party: "Contabilidade Luz", vary: false },
-  { id: "energia", day: 12, amount: 710, categoryId: "ocupacao", methodId: "debito", accountId: "bb", centerId: "clinica", description: "Energia elétrica", party: "Celesc", vary: true },
-  { id: "lab", day: 15, amount: 1560, categoryId: "operacional", methodId: "boleto", accountId: "bb", centerId: "clinica", description: "Laboratório parceiro", party: "Lab. São Miguel", vary: true },
-  { id: "material", day: 18, amount: 860, categoryId: "operacional", methodId: "dinheiro", accountId: "cx", centerId: "clinica", description: "Material de consumo", party: "MedSupply", vary: true },
-  { id: "das", day: 20, amount: 3410, categoryId: "admin", methodId: "boleto", accountId: "bb", centerId: "adm", description: "DAS Simples Nacional", party: "Receita Federal", vary: false },
-  { id: "prolabore", day: 28, amount: 12000, categoryId: "pessoal", methodId: "transferencia", accountId: "bb", centerId: "adm", description: "Pró-labore", party: "Vanessa Klein", vary: false },
-  { id: "secretaria", day: 30, amount: 2800, categoryId: "pessoal", methodId: "pix", accountId: "bb", centerId: "clinica", description: "Salário da secretária", party: "Patrícia Holz", vary: false },
-];
-
-export const seedItems: StockItem[] = [
-  { id: "dipirona", name: "Dipirona 500 mg", group: "Medicamento", unit: "cp", minQty: 20, cost: 0.42 },
-  { id: "lido", name: "Lidocaína", group: "Aplicação", unit: "amp", minQty: 10, cost: 4.8 },
-  { id: "diu-cu", name: "DIU de cobre", group: "DIU", unit: "un", minQty: 2, cost: 86 },
-  { id: "diu-horm", name: "DIU hormonal", group: "DIU", unit: "un", minQty: 2, cost: 740 },
-  { id: "seringa", name: "Seringa 3 ml", group: "Aplicação", unit: "un", minQty: 30, cost: 0.65 },
-  { id: "luvas", name: "Luvas procedimento", group: "Material", unit: "cx", minQty: 2, cost: 28 },
-  { id: "acido", name: "Ácido tranexâmico", group: "Medicamento", unit: "amp", minQty: 5, cost: 12.5 },
-];
+export const seedAccounts: Account[] = [];
+export const seedCategories: Category[] = [];
+export const seedServices: Named[] = [];
+export const seedPayers: Named[] = [];
+export const seedMethods: Named[] = [];
+export const seedCenters: Named[] = [];
+export const seedPartners: Partner[] = [];
+export const seedRules: Rule[] = [];
+export const seedBills: Bill[] = [];
+export const seedItems: StockItem[] = [];
 
 const rotation = [
   { serviceId: "consulta", payerId: "unimed", methodId: "pix" },
@@ -358,17 +279,38 @@ function daySeries(ym: string, list: Movement[], floor: number): ChartRow[] {
   return rows;
 }
 
-export function chartSeries(list: Movement[], period: Period): ChartRow[] {
-  if (period === "mes") return daySeries("2026-12", list, 10);
-  if (period === "anterior") return daySeries("2026-11", list, 30);
-  return [
-    ["2026-10", "Out"],
-    ["2026-11", "Nov"],
-    ["2026-12", "Dez"],
-  ].map(([ym, label]) => {
-    const bucket = fiscalOf(list.filter((item) => item.at.startsWith(ym)));
-    return { label, entradas: bucket.entradas, saidas: bucket.despesas };
+export function monthSeries(list: Movement[]): Array<ChartRow & { lucro: number }> {
+  const months = new Map<string, Movement[]>();
+  for (const item of list) {
+    const key = item.at.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(key)) continue;
+    const bucket = months.get(key) ?? [];
+    bucket.push(item);
+    months.set(key, bucket);
+  }
+  return [...months.keys()].sort().map((key) => {
+    const flow = fiscalOf(months.get(key) ?? []);
+    const [year, month] = key.split("-").map(Number);
+    const label = new Date(year, month - 1, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
+    return { label: `${label}/${String(year).slice(2)}`, entradas: flow.entradas, saidas: flow.despesas, lucro: flow.aposRetiradas };
   });
+}
+
+export function balanceSeries(list: Movement[], accounts: Account[]): Array<{ label: string; saldo: number }> {
+  const dates = [...new Set(list.map((item) => item.at))].filter((at) => /^\d{4}-\d{2}-\d{2}$/.test(at)).sort();
+  return dates.map((at) => ({
+    label: formatDay(at),
+    saldo: accounts.reduce((sum, account) => sum + accountBalance(account.id, list, accounts, at), 0),
+  }));
+}
+
+export function chartSeries(list: Movement[], period: Period): ChartRow[] {
+  if (period === "mes" || period === "anterior") {
+    const months = [...new Set(list.map((item) => item.at.slice(0, 7)))].filter((key) => /^\d{4}-\d{2}$/.test(key)).sort();
+    const ym = period === "anterior" ? months.at(-2) : months.at(-1);
+    return ym ? daySeries(ym, list, 1) : [];
+  }
+  return monthSeries(list);
 }
 
 export function billAmount(bill: Bill, ym: string): number {
@@ -551,22 +493,8 @@ function buildSeed(): Movement[] {
   return list;
 }
 
-export const seedMovements: Movement[] = buildSeed();
+export const seedMovements: Movement[] = [];
 
-export const seedAudit: AuditEvent[] = [
-  { id: "aud-1", at: "2026-12-08T16:00:00", role: "gestor", text: "Retiradas de dezembro ficaram acima do lucro do ano." },
-  { id: "aud-2", at: "2026-12-09T11:10:00", role: "secretaria", text: "Transferiu R$ 800,00 do Banco do Brasil para o caixa físico." },
-];
+export const seedAudit: AuditEvent[] = [];
 
-export const seedStockMoves: StockMove[] = [
-  ...seedItems.map((item) => ({
-    id: `ab-${item.id}`,
-    at: "2026-10-01",
-    itemId: item.id,
-    qty: item.id === "diu-horm" ? 1 : item.id === "lido" ? 8 : item.id === "acido" ? 4 : item.minQty + 12,
-    note: "Saldo inicial",
-  })),
-  { id: "uso-1", at: "2026-12-04", itemId: "diu-horm", qty: -1, note: "Aplicação em consulta" },
-  { id: "uso-2", at: "2026-12-08", itemId: "lido", qty: -3, note: "Sala de procedimento" },
-  { id: "uso-3", at: "2026-12-09", itemId: "dipirona", qty: -6, note: "Dispensação" },
-];
+export const seedStockMoves: StockMove[] = [];

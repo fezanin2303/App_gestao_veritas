@@ -116,7 +116,7 @@ function upsert<T extends { id: string }>(list: T[], item: T): T[] {
 export const useFinance = create<FinanceState>()((set, get) => ({
       role: "gestor",
       period: "tudo",
-      tourHidden: false,
+      tourHidden: true,
       accounts: seedAccounts,
       categories: seedCategories,
       services: seedServices,
@@ -164,7 +164,6 @@ export const useFinance = create<FinanceState>()((set, get) => ({
       saveAccount: (account) => set((state) => ({ accounts: upsert(state.accounts, account) })),
       removeAccount: (id) => {
         const state = get();
-        if (state.accounts.length <= 1) return "Mantenha ao menos uma conta.";
         if (state.movements.some((item) => item.accountId === id || item.counterAccountId === id) || state.rules.some((item) => item.accountId === id) || state.bills.some((item) => item.accountId === id)) {
           return "Esta conta está em uso. Renomeie, ou troque os lançamentos antes de excluir.";
         }
@@ -174,7 +173,6 @@ export const useFinance = create<FinanceState>()((set, get) => ({
       saveCategory: (category) => set((state) => ({ categories: upsert(state.categories, category) })),
       removeCategory: (id) => {
         const state = get();
-        if (state.categories.length <= 1) return "Mantenha ao menos uma categoria.";
         if (state.movements.some((item) => item.categoryId === id) || state.bills.some((item) => item.categoryId === id)) {
           return "Esta categoria está em uso. Você pode renomeá-la.";
         }
@@ -185,7 +183,6 @@ export const useFinance = create<FinanceState>()((set, get) => ({
       removeNamed: (bucket, id) => {
         const state = get();
         const list = state[bucket];
-        if (list.length <= 1) return "Mantenha ao menos um item nesta lista.";
         const used =
           (bucket === "services" && (state.movements.some((item) => item.serviceId === id) || state.rules.some((item) => item.serviceId === id))) ||
           (bucket === "payers" && (state.movements.some((item) => item.payerId === id) || state.rules.some((item) => item.payerId === id))) ||
@@ -198,7 +195,6 @@ export const useFinance = create<FinanceState>()((set, get) => ({
       savePartner: (partner) => set((state) => ({ partners: upsert(state.partners, partner) })),
       removePartner: (id) => {
         const state = get();
-        if (state.partners.length <= 1) return "Mantenha ao menos um sócio.";
         if (state.movements.some((item) => item.partnerId === id)) return "Este sócio tem retiradas. Renomeie, ou apague as retiradas antes.";
         set({ partners: state.partners.filter((item) => item.id !== id), editor: null });
         return null;

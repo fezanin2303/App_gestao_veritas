@@ -21,7 +21,7 @@ function Lucro() {
     <Shell>
       <section className={"rounded-2xl border p-5 " + (over ? "border-clay bg-panel" : "border-line bg-panel")}>
         <p className="text-sm text-muted">Ano 2026, em tempo real</p>
-        <p className={"mt-2 font-display text-4xl tabular-nums " + (year.aposRetiradas < 0 ? "text-clay" : "text-mint")}>{money(year.aposRetiradas)}</p>
+        <p className={"mt-2 font-display text-4xl tabular-nums " + (year.aposRetiradas < 0 ? "text-clay" : "text-fg")}>{money(year.aposRetiradas)}</p>
         <p className="mt-2 max-w-2xl text-sm text-muted">
           {over
             ? "As retiradas dos sócios já passaram do lucro depois das contas pagas. O que sobra no banco não é lucro distribuível."
@@ -40,7 +40,7 @@ function Lucro() {
       <section className="mt-3 rounded-2xl border border-line bg-panel p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl text-fg">Sócios</h2>
-          <button type="button" onClick={() => openEditor({ kind: "partner", id: null })} className="text-sm text-mint">
+          <button type="button" onClick={() => openEditor({ kind: "partner", id: null })} className="text-sm text-fg">
             Novo sócio
           </button>
         </div>
@@ -56,7 +56,7 @@ function Lucro() {
                 </span>
               </button>
               <span className="flex items-center gap-3">
-                <span className={"text-sm tabular-nums " + (partner.gap < 0 ? "text-clay" : "text-mint")}>
+                <span className={"text-sm tabular-nums " + (partner.gap < 0 ? "text-clay" : "text-fg")}>
                   {partner.gap < 0 ? `${money(Math.abs(partner.gap))} acima da cota` : `${money(partner.gap)} dentro da cota`}
                 </span>
                 <button
@@ -100,7 +100,7 @@ function Lucro() {
               <button type="button" onClick={() => openLaunch({ editId: item.id })} className="flex w-full items-center justify-between gap-3 py-3 text-left">
                 <span>
                   <span className="block text-sm text-fg">{item.party || item.description}</span>
-                  <span className="text-xs text-mint">
+                  <span className="text-xs text-fg">
                     Editar · {item.at.split("-").reverse().join("/")}
                   </span>
                 </span>
@@ -115,7 +115,7 @@ function Lucro() {
 }
 
 function Card({ label, value, tone }: { label: string; value: string; tone: "mint" | "clay" | "fg" }) {
-  const color = tone === "mint" ? "text-mint" : tone === "clay" ? "text-clay" : "text-fg";
+  const color = tone === "mint" ? "text-fg" : tone === "clay" ? "text-clay" : "text-fg";
   return (
     <article className="rounded-2xl border border-line bg-panel p-5">
       <p className="text-sm text-muted">{label}</p>

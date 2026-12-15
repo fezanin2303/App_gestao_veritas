@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ArrowLeftRight, CalendarRange, FileText, Landmark, LayoutDashboard, Menu, Package, PieChart, Scale, ScrollText, Settings, Stethoscope, X } from "lucide-react";
+import { ArrowLeftRight, FileText, Landmark, LayoutDashboard, Menu, Package, PieChart, Scale, ScrollText, Settings, Stethoscope, X } from "lucide-react";
 import { useState } from "react";
 import { RecordEditor } from "@/components/editor";
 import { ChipUpdate } from "@/components/chip-update";
@@ -13,7 +13,6 @@ const NAV = [
   { to: "/lucro", label: "Lucro", icon: Scale },
   { to: "/inventario", label: "Inventário", icon: Package },
   { to: "/notas", label: "Notas fiscais", icon: FileText },
-  { to: "/mes", label: "Mês a mês", icon: CalendarRange },
   { to: "/contas", label: "Contas", icon: Landmark },
   { to: "/servicos", label: "Serviços", icon: Stethoscope },
   { to: "/relatorios", label: "Relatórios", icon: PieChart },
@@ -46,7 +45,7 @@ function NavLinks({ path, onNavigate }: { path: string; onNavigate?: () => void 
             key={item.to}
             to={item.to}
             onClick={onNavigate}
-            className={"flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium " + (active ? "bg-panel-2 text-mint" : "text-muted hover:bg-panel-2 hover:text-fg")}
+            className={"flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium " + (active ? "bg-mint text-white" : "text-fg hover:bg-panel-2")}
           >
             <Icon className="size-4 shrink-0" aria-hidden="true" />
             {item.label}
@@ -60,7 +59,7 @@ function NavLinks({ path, onNavigate }: { path: string; onNavigate?: () => void 
 function RoleSwitch({ role, onChange }: { role: Role; onChange: (role: Role) => void }) {
   const roles: Role[] = ["secretaria", "gestor", "admin"];
   return (
-    <div className="grid grid-cols-3 gap-1 rounded-xl bg-ink p-1">
+    <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-panel-2 p-1">
       {roles.map((item) => (
         <button key={item} type="button" onClick={() => onChange(item)} className={"h-10 rounded-lg text-xs font-medium " + (role === item ? "bg-mint text-mint-ink" : "text-muted hover:text-fg")}>
           {ROLE_LABEL[item]}
@@ -109,9 +108,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div className="flex gap-1 overflow-x-auto rounded-xl bg-panel p-1">
+              <div className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-panel-2 p-1">
                 {PERIODS.map((item) => (
-                  <button key={item.id} type="button" onClick={() => setPeriod(item.id as Period)} className={"h-10 shrink-0 rounded-lg px-3 text-sm font-medium " + (period === item.id ? "bg-panel-2 text-fg" : "text-muted hover:text-fg")}>
+                  <button key={item.id} type="button" onClick={() => setPeriod(item.id as Period)} className={"h-10 shrink-0 rounded-lg px-3 text-sm font-medium " + (period === item.id ? "bg-mint text-white" : "text-fg hover:bg-white")}>
                     {item.label}
                   </button>
                 ))}
@@ -127,7 +126,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </div>
       {menu ? (
         <div className="fixed inset-0 z-40 md:hidden">
-          <button type="button" className="absolute inset-0 bg-ink/80" aria-label="Fechar menu" onClick={() => setMenu(false)} />
+          <button type="button" className="absolute inset-0 bg-black/40" aria-label="Fechar menu" onClick={() => setMenu(false)} />
           <aside className="relative flex h-full w-72 flex-col bg-panel">
             <div className="flex items-center justify-between px-5 py-5">
               <Brand />
@@ -158,16 +157,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
 function Brand() {
   return (
-    <div className="flex items-center gap-3">
-      <span className="flex size-10 items-end justify-center gap-1 rounded-xl bg-ink pb-2" aria-hidden="true">
-        <span className="h-3 w-1 rounded-full bg-mint" />
-        <span className="h-5 w-1 rounded-full bg-fg" />
-        <span className="h-2 w-1 rounded-full bg-clay" />
-      </span>
-      <span>
-        <span className="block font-display text-2xl leading-none text-fg">Fluxo</span>
-        <span className="text-xs text-muted">Neste computador</span>
-      </span>
+    <div>
+      <img src="/logo-vanessa.svg" alt="Consultório Vanessa Klein" className="h-8 w-full object-contain object-left" />
+      <p className="mt-2 text-xs text-muted">Neste computador</p>
     </div>
   );
 }

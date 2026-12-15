@@ -13,7 +13,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Fluxo · Controle do consultório" },
       { name: "description", content: "Caixa, lucro após retiradas e inventário do consultório." },
-      { name: "theme-color", content: "#07110d" },
+      { name: "theme-color", content: "#ffffff" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
@@ -58,7 +58,7 @@ function Root() {
         <AuthProvider>
           <FinanceBoot />
           <Outlet />
-          <Toaster theme="dark" position="top-center" />
+          <Toaster theme="light" position="top-center" />
         </AuthProvider>
         <Scripts />
       </body>

@@ -53,7 +53,7 @@ export function MovementList({ items, empty }: { items: Movement[]; empty: strin
                   <Amount item={item} />
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <button type="button" onClick={() => openLaunch({ editId: item.id })} className="h-10 text-sm text-mint">
+                  <button type="button" onClick={() => openLaunch({ editId: item.id })} className="h-10 text-sm text-fg">
                     Editar
                   </button>
                 </td>
@@ -88,7 +88,7 @@ function Amount({ item }: { item: Movement }) {
   const transfer = item.nature === "transferencia";
   const positive = item.direction === "in";
   return (
-    <span className={"block tabular-nums font-medium " + (positive ? "text-mint" : transfer || retirada ? "text-fg" : "text-clay")}>
+    <span className={"block tabular-nums font-medium " + (positive ? "text-fg" : transfer || retirada ? "text-fg" : "text-clay")}>
       {transfer ? "↔" : positive ? "+" : "−"} {money(item.amount)}
     </span>
   );

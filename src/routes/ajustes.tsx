@@ -16,19 +16,16 @@ function Ajustes() {
   const movements = useFinance((state) => state.movements);
   const accounts = useFinance((state) => state.accounts);
   const categories = useFinance((state) => state.categories);
-  const services = useFinance((state) => state.services);
-  const payers = useFinance((state) => state.payers);
   const methods = useFinance((state) => state.methods);
   const centers = useFinance((state) => state.centers);
   const partners = useFinance((state) => state.partners);
-  const rules = useFinance((state) => state.rules);
   const bills = useFinance((state) => state.bills);
-  const items = useFinance((state) => state.items);
   const stockMoves = useFinance((state) => state.stockMoves);
   const loadBackup = useFinance((state) => state.loadBackup);
   const openEditor = useFinance((state) => state.openEditor);
   const [release, setRelease] = useState<ReleaseManifest | null>(null);
   const [checking, setChecking] = useState(false);
+  const [tab, setTab] = useState<Tab>("contas");
 
   async function checkUpdate() {
     setChecking(true);
@@ -47,113 +44,120 @@ function Ajustes() {
   return (
     <Shell>
       <section className="rounded-2xl border border-line bg-panel p-5">
-        <h2 className="text-2xl text-fg">Instalação e atualização</h2>
-        <p className="mt-2 max-w-2xl text-sm text-muted">
-          A versão deste programa é {APP_VERSION}. Ele se instala em Arquivos de Programas, pelo setup, e aceita instalação silenciosa. Não é uma pasta portátil. Quando a versão publicada traz um pacote parcial desta base, só os arquivos novos são trocados, com o programa fechado. O banco {CLINIC_DB_NAME} fica no perfil do computador e não viaja dentro do instalador.
-        </p>
-        <button type="button" onClick={() => void checkUpdate()} className="mt-4 h-11 rounded-xl bg-mint px-4 text-sm font-semibold text-mint-ink" disabled={checking}>
-          {checking ? "Verificando" : "Verificar atualização"}
-        </button>
-        {release ? (
-          <p className="mt-3 text-sm text-fg">
-            Publicada {release.version}
-            {release.portable ? "" : ` · pacote ${release.setup}`}
-            {versionBehind(APP_VERSION, release.version) ? ` · ${release.notes}` : " · em dia"}
-          </p>
-        ) : null}
-      </section>
-      <CloudCard />
-      <section className="mt-3 rounded-2xl border border-line bg-panel p-5">
-        <h2 className="text-xl text-fg">Cópia da base</h2>
-        <p className="mt-2 max-w-2xl text-sm text-muted">Guarda caixa, sócios, estoque e cadastros deste computador. A nuvem só espelha. O projeto pessoal de investimentos não entra aqui.</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={!canExport(role)}
-            onClick={() => {
-              const state = useFinance.getState();
-              const payload: BackupPayload = {
-                accounts: state.accounts,
-                categories: state.categories,
-                services: state.services,
-                payers: state.payers,
-                methods: state.methods,
-                centers: state.centers,
-                partners: state.partners,
-                rules: state.rules,
-                bills: state.bills,
-                movements: state.movements,
-                items: state.items,
-                stockMoves: state.stockMoves,
-              };
-              const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
-              const url = URL.createObjectURL(blob);
-              const link = document.createElement("a");
-              link.href = url;
-              link.download = "fluxo-copia.json";
-              link.click();
-              URL.revokeObjectURL(url);
-              toast.success("Cópia baixada.");
-            }}
-            className="h-11 rounded-xl bg-mint px-4 text-sm font-semibold text-mint-ink disabled:bg-ink disabled:text-muted"
-          >
-            {canExport(role) ? "Baixar cópia" : "Cópia só da gestão"}
-          </button>
-          {role === "admin" ? (
-            <label className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-line px-4 text-sm">
-              Restaurar cópia
-              <input
-                type="file"
-                accept="application/json"
-                className="sr-only"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    try {
-                      const payload = JSON.parse(String(reader.result)) as BackupPayload;
-                      const error = loadBackup(payload);
-                      if (error) toast.error(error);
-                      else toast.success("Base restaurada.");
-                    } catch {
-                      toast.error("Não consegui ler este arquivo.");
-                    }
-                  };
-                  reader.readAsText(file);
-                }}
-              />
-            </label>
-          ) : (
-            <p className="self-center text-sm text-muted">Restaurar fica com o admin.</p>
-          )}
-        </div>
-        <p className="mt-3 text-xs text-muted">{movements.length} lançamentos · {stockMoves.length} movimentos de estoque</p>
-      </section>
-      <section className="mt-3 rounded-2xl border border-line bg-panel p-5">
-        <h2 className="text-xl text-fg">Quem está usando</h2>
-        <div className="mt-4 grid gap-2 md:grid-cols-3">
-          {(["secretaria", "gestor", "admin"] as Role[]).map((item) => (
-            <button key={item} type="button" onClick={() => setRole(item)} className={"rounded-2xl border p-4 text-left " + (role === item ? "border-mint bg-panel-2" : "border-line")}>
-              <span className="block text-sm text-fg">{ROLE_LABEL[item]}</span>
+        <div className="flex gap-1 overflow-x-auto">
+          {TABS.map((item) => (
+            <button key={item.id} type="button" onClick={() => setTab(item.id)} className={"h-10 shrink-0 rounded-xl px-3 text-sm " + (tab === item.id ? "bg-fg text-white" : "text-fg")}>
+              {item.label}
             </button>
           ))}
         </div>
+        <div className="mt-4">
+          {tab === "contas" ? <Rows title="Contas" onNew={() => openEditor({ kind: "account", id: null })} rows={accounts.map((item) => ({ id: item.id, kind: "account" as EditorKind, cells: [item.name, item.detail, money(item.opening)] }))} heads={["Conta", "Detalhe", "Saldo inicial"]} /> : null}
+          {tab === "categorias" ? <Rows title="Categorias" onNew={() => openEditor({ kind: "category", id: null })} rows={categories.map((item) => ({ id: item.id, kind: "category" as EditorKind, cells: [item.group, item.name, item.direction === "in" ? "Entrada" : "Saída"] }))} heads={["Grupo", "Nome", "Direção"]} /> : null}
+          {tab === "socios" ? <Rows title="Sócios" onNew={() => openEditor({ kind: "partner", id: null })} rows={partners.map((item) => ({ id: item.id, kind: "partner" as EditorKind, cells: [item.name, `${item.share}%`] }))} heads={["Nome", "Cota"]} /> : null}
+          {tab === "formas" ? <Rows title="Formas de pagamento" onNew={() => openEditor({ kind: "method", id: null })} rows={methods.map((item) => ({ id: item.id, kind: "method" as EditorKind, cells: [item.name] }))} heads={["Forma"]} /> : null}
+          {tab === "centros" ? <Rows title="Centros de custo" onNew={() => openEditor({ kind: "center", id: null })} rows={centers.map((item) => ({ id: item.id, kind: "center" as EditorKind, cells: [item.name] }))} heads={["Centro"]} /> : null}
+          {tab === "recorrentes" ? <Rows title="Contas recorrentes" onNew={() => openEditor({ kind: "bill", id: null })} rows={bills.map((item) => ({ id: item.id, kind: "bill" as EditorKind, cells: [`Dia ${item.day}`, item.description, money(item.amount)] }))} heads={["Quando", "Descrição", "Valor"]} /> : null}
+          {tab === "sistema" ? (
+            <div className="space-y-3">
+              <div>
+                <p className="text-sm text-muted">Quem está usando agora: {ROLE_LABEL[role]}. Isso só muda a tela deste computador.</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {(["secretaria", "gestor", "admin"] as Role[]).map((item) => (
+                    <button key={item} type="button" onClick={() => setRole(item)} className={"h-10 rounded-xl px-3 text-sm " + (role === item ? "bg-mint text-white" : "border border-line")}>
+                      {ROLE_LABEL[item]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="border-t border-line pt-3">
+                <h2 className="text-lg font-semibold text-fg">Instalação</h2>
+                <p className="mt-2 max-w-2xl text-sm text-muted">Versão {APP_VERSION}. Setup em Arquivos de Programas, não é pasta portátil. Atualização parcial troca só os arquivos novos, com o programa fechado. O banco {CLINIC_DB_NAME} fica neste computador.</p>
+                <button type="button" onClick={() => void checkUpdate()} className="mt-3 h-11 rounded-xl bg-mint px-4 text-sm font-semibold text-white" disabled={checking}>
+                  {checking ? "Verificando" : "Verificar atualização"}
+                </button>
+                {release ? (
+                  <p className="mt-3 text-sm text-fg">
+                    Publicada {release.version}
+                    {release.portable ? "" : ` · pacote ${release.setup}`}
+                    {versionBehind(APP_VERSION, release.version) ? ` · ${release.notes}` : " · em dia"}
+                  </p>
+                ) : null}
+              </div>
+              <div className="border-t border-line pt-3">
+                <h2 className="text-lg font-semibold text-fg">Cópia da base</h2>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={!canExport(role)}
+                    onClick={() => {
+                      const state = useFinance.getState();
+                      const payload: BackupPayload = {
+                        accounts: state.accounts,
+                        categories: state.categories,
+                        services: state.services,
+                        payers: state.payers,
+                        methods: state.methods,
+                        centers: state.centers,
+                        partners: state.partners,
+                        rules: state.rules,
+                        bills: state.bills,
+                        movements: state.movements,
+                        items: state.items,
+                        stockMoves: state.stockMoves,
+                      };
+                      const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+                      const url = URL.createObjectURL(blob);
+                      const link = document.createElement("a");
+                      link.href = url;
+                      link.download = "fluxo-copia.json";
+                      link.click();
+                      URL.revokeObjectURL(url);
+                      toast.success("Cópia baixada.");
+                    }}
+                    className="h-11 rounded-xl bg-mint px-4 text-sm font-semibold text-white disabled:bg-panel-2 disabled:text-muted"
+                  >
+                    {canExport(role) ? "Baixar cópia" : "Cópia só da gestão"}
+                  </button>
+                  {role === "admin" ? (
+                    <label className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-line px-4 text-sm">
+                      Restaurar cópia
+                      <input
+                        type="file"
+                        accept="application/json"
+                        className="sr-only"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          event.target.value = "";
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            try {
+                              const payload = JSON.parse(String(reader.result)) as BackupPayload;
+                              const error = loadBackup(payload);
+                              if (error) toast.error(error);
+                              else toast.success("Base restaurada.");
+                            } catch {
+                              toast.error("Não consegui ler este arquivo.");
+                            }
+                          };
+                          reader.readAsText(file);
+                        }}
+                      />
+                    </label>
+                  ) : (
+                    <p className="self-center text-sm text-muted">Restaurar fica com o admin.</p>
+                  )}
+                </div>
+                <p className="mt-3 text-xs text-muted">
+                  {movements.length} lançamentos · {stockMoves.length} movimentos de estoque
+                </p>
+              </div>
+              <CloudCard />
+            </div>
+          ) : null}
+        </div>
       </section>
-      <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <Catalog title="Contas" create={() => openEditor({ kind: "account", id: null })} rows={accounts.map((item) => ({ id: item.id, label: `${item.name} · inicial ${money(item.opening)}`, kind: "account" as EditorKind }))} />
-        <Catalog title="Categorias" create={() => openEditor({ kind: "category", id: null })} rows={categories.map((item) => ({ id: item.id, label: `${item.group} · ${item.name}`, kind: "category" as EditorKind }))} />
-        <Catalog title="Sócios" create={() => openEditor({ kind: "partner", id: null })} rows={partners.map((item) => ({ id: item.id, label: `${item.name} · ${item.share}%`, kind: "partner" as EditorKind }))} />
-        <Catalog title="Inventário" create={() => openEditor({ kind: "item", id: null })} rows={items.map((item) => ({ id: item.id, label: `${item.group} · ${item.name}`, kind: "item" as EditorKind }))} />
-        <Catalog title="Serviços" create={() => openEditor({ kind: "service", id: null })} rows={services.map((item) => ({ id: item.id, label: item.name, kind: "service" as EditorKind }))} />
-        <Catalog title="Convênios" create={() => openEditor({ kind: "payer", id: null })} rows={payers.map((item) => ({ id: item.id, label: item.name, kind: "payer" as EditorKind }))} />
-        <Catalog title="Formas" create={() => openEditor({ kind: "method", id: null })} rows={methods.map((item) => ({ id: item.id, label: item.name, kind: "method" as EditorKind }))} />
-        <Catalog title="Centros" create={() => openEditor({ kind: "center", id: null })} rows={centers.map((item) => ({ id: item.id, label: item.name, kind: "center" as EditorKind }))} />
-        <Catalog title="Regras" create={() => openEditor({ kind: "rule", id: null })} rows={rules.map((item) => ({ id: item.id, label: money(item.amount), kind: "rule" as EditorKind }))} />
-        <Catalog title="Recorrentes" create={() => openEditor({ kind: "bill", id: null })} rows={bills.map((item) => ({ id: item.id, label: `Dia ${item.day} · ${item.description}`, kind: "bill" as EditorKind }))} />
-      </div>
-      <p className="mt-4 text-xs text-muted">{movements.length} lançamentos nesta base. {canExport(role) ? "A gestão pode exportar em Relatórios." : "A exportação fica com a gestão."}</p>
     </Shell>
   );
 }
@@ -174,13 +178,13 @@ function CloudCard() {
     probe === "ok" ? "Tabelas do espelho encontradas." : probe === "sem-tabelas" ? "Projeto ligado, tabelas do espelho ainda não criadas." : probe === "sem-rede" ? "Sem rede para o Supabase." : "Conferindo o projeto…";
 
   return (
-    <section className="mt-3 rounded-2xl border border-line bg-panel p-5">
+    <div className="rounded-xl border border-line p-4">
       <h2 className="text-xl text-fg">Espelho na nuvem</h2>
       <p className="mt-2 max-w-2xl text-sm text-muted">
         Projeto {CLOUD.name}, região Ohio. O caixa de verdade fica neste computador. A nuvem só recebe uma cópia quando alguém entra e manda espelhar. O repositório é {CLOUD.repo.replace("https://github.com/", "")}.
       </p>
       <p className="mt-2 text-sm text-fg">{probeText}</p>
-      {sessionEmail ? <p className="mt-2 text-sm text-mint">Sessão de {sessionEmail}</p> : null}
+      {sessionEmail ? <p className="mt-2 text-sm text-fg">Sessão de {sessionEmail}</p> : null}
       <div className="mt-4 grid gap-2 md:grid-cols-[1fr_1fr_auto]">
         <input value={email} onChange={(event) => setEmail(event.target.value)} placeholder="E-mail do Supabase" autoComplete="username" className="h-11 rounded-xl border border-line bg-ink px-3 text-sm" />
         <input value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Senha" type="password" autoComplete="current-password" className="h-11 rounded-xl border border-line bg-ink px-3 text-sm" />
@@ -232,30 +236,69 @@ function CloudCard() {
           Sair da nuvem
         </button>
       </div>
-    </section>
+    </div>
   );
 }
 
-function Catalog({ title, rows, create }: { title: string; rows: Array<{ id: string; label: string; kind: EditorKind }>; create: () => void }) {
+type Tab = "contas" | "categorias" | "socios" | "formas" | "centros" | "recorrentes" | "sistema";
+
+const TABS: Array<{ id: Tab; label: string }> = [
+  { id: "contas", label: "Contas" },
+  { id: "categorias", label: "Categorias" },
+  { id: "socios", label: "Sócios" },
+  { id: "formas", label: "Formas" },
+  { id: "centros", label: "Centros" },
+  { id: "recorrentes", label: "Recorrentes" },
+  { id: "sistema", label: "Sistema" },
+];
+
+function Rows({ title, heads, rows, onNew }: { title: string; heads: string[]; rows: Array<{ id: string; kind: EditorKind; cells: string[] }>; onNew: () => void }) {
   const openEditor = useFinance((state) => state.openEditor);
   return (
-    <article className="rounded-2xl border border-line bg-panel p-5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl text-fg">{title}</h2>
-        <button type="button" onClick={create} className="h-10 text-sm text-mint">
+    <div>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-fg">{title}</h2>
+        <button type="button" onClick={onNew} className="h-10 rounded-xl bg-mint px-3 text-sm font-semibold text-white">
           Novo
         </button>
       </div>
-      <ul className="mt-3 divide-y divide-line">
-        {rows.map((row) => (
-          <li key={row.id}>
-            <button type="button" onClick={() => openEditor({ kind: row.kind, id: row.id })} className="flex w-full items-center justify-between gap-3 py-3 text-left">
-              <span className="text-sm text-fg">{row.label}</span>
-              <span className="text-xs text-mint">Editar</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </article>
+      <div className="overflow-hidden rounded-xl border border-line">
+        <table className="w-full text-sm">
+          <thead className="bg-panel-2 text-left text-xs text-muted">
+            <tr>
+              {heads.map((head) => (
+                <th key={head} className="px-4 py-3 font-medium">
+                  {head}
+                </th>
+              ))}
+              <th className="px-4 py-3" />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={heads.length + 1} className="px-4 py-8 text-muted">
+                  Nada cadastrado.
+                </td>
+              </tr>
+            ) : null}
+            {rows.map((row) => (
+              <tr key={row.id} className="border-t border-line">
+                {row.cells.map((cell) => (
+                  <td key={cell} className="px-4 py-3 text-fg">
+                    {cell}
+                  </td>
+                ))}
+                <td className="px-4 py-3 text-right">
+                  <button type="button" onClick={() => openEditor({ kind: row.kind, id: row.id })} className="h-9 text-sm">
+                    Editar
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

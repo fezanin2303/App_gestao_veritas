@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { toast } from "sonner";
 import { Shell } from "@/components/shell";
 import { TODAY, money, parseAmount, stockQty } from "@/lib/finance/data";
@@ -14,63 +14,82 @@ function Inventario() {
   const openEditor = useFinance((state) => state.openEditor);
   const adjustStock = useFinance((state) => state.adjustStock);
   const buyStock = useFinance((state) => state.buyStock);
-  const [group, setGroup] = useState("Todos");
-  const [active, setActive] = useState<string | null>(null);
-  const groups = ["Todos", ...new Set(items.map((item) => item.group))];
-  const visible = items.filter((item) => group === "Todos" || item.group === group);
+  const [query, setQuery] = useState("");
+  const [buying, setBuying] = useState<string | null>(null);
+  const needle = query.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const visible = items.filter((item) => !needle || `${item.name} ${item.group}`.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().includes(needle));
   const lows = items.filter((item) => stockQty(item.id, stockMoves) <= item.minQty).length;
 
   return (
     <Shell>
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="max-w-2xl text-sm text-muted">
-          Estoque de uso na sala: medicamentos, itens de aplicação e DIU. {lows} {lows === 1 ? "item está" : "itens estão"} no mínimo ou abaixo.
-        </p>
-        <button type="button" onClick={() => openEditor({ kind: "item", id: null })} className="h-11 rounded-xl bg-mint px-4 text-sm font-semibold text-mint-ink">
-          Novo item
-        </button>
-      </div>
-      <div className="mb-4 flex gap-1 overflow-x-auto">
-        {groups.map((name) => (
-          <button key={name} type="button" onClick={() => setGroup(name)} className={"h-11 shrink-0 rounded-xl px-3 text-sm " + (group === name ? "bg-panel-2 text-fg" : "text-muted")}>
-            {name}
+        <div>
+          <p className="text-sm text-muted">{items.length} itens · {lows} no mínimo ou abaixo</p>
+        </div>
+        <div className="flex gap-2">
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar item" className="h-11 w-56 rounded-xl border border-line bg-panel px-3 text-sm" />
+          <button type="button" onClick={() => openEditor({ kind: "item", id: null })} className="h-11 rounded-xl bg-mint px-4 text-sm font-semibold text-white">
+            Novo item
           </button>
-        ))}
+        </div>
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
-        {visible.map((item) => {
-          const qty = stockQty(item.id, stockMoves);
-          const low = qty <= item.minQty;
-          return (
-            <article key={item.id} className="rounded-2xl border border-line bg-panel p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs text-muted">{item.group}</p>
-                  <h2 className="text-2xl text-fg">{item.name}</h2>
-                </div>
-                <button type="button" onClick={() => openEditor({ kind: "item", id: item.id })} className="h-11 rounded-xl border border-line px-3 text-sm">
-                  Editar
-                </button>
-              </div>
-              <p className={"mt-3 font-display text-3xl tabular-nums " + (low ? "text-clay" : "text-fg")}>
-                {qty} <span className="text-lg text-muted">{item.unit}</span>
-              </p>
-              <p className="mt-1 text-sm text-muted">
-                Mínimo {item.minQty} · custo {money(item.cost)}
-                {low ? " · repor" : ""}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => adjustStock(item.id, -1, "Uso na sala", TODAY)} className="h-11 rounded-xl border border-line px-3 text-sm">
-                  Usar 1
-                </button>
-                <button type="button" onClick={() => setActive(active === item.id ? null : item.id)} className="h-11 rounded-xl bg-panel-2 px-3 text-sm">
-                  Comprar
-                </button>
-              </div>
-              {active === item.id ? <BuyForm itemId={item.id} accounts={accounts} onBuy={buyStock} onClose={() => setActive(null)} /> : null}
-            </article>
-          );
-        })}
+      <div className="overflow-hidden rounded-2xl border border-line">
+        <table className="w-full text-sm">
+          <thead className="bg-panel-2 text-left text-xs text-muted">
+            <tr>
+              <th className="px-4 py-3 font-medium">Item</th>
+              <th className="px-4 py-3 font-medium">Grupo</th>
+              <th className="px-4 py-3 text-right font-medium">Quantidade</th>
+              <th className="px-4 py-3 text-right font-medium">Mínimo</th>
+              <th className="px-4 py-3 text-right font-medium">Custo</th>
+              <th className="px-4 py-3 text-right font-medium"> </th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-muted">
+                  Nenhum item. Cadastre medicamento, aplicação ou DIU.
+                </td>
+              </tr>
+            ) : null}
+            {visible.map((item) => {
+              const qty = stockQty(item.id, stockMoves);
+              const low = qty <= item.minQty;
+              return (
+                <Fragment key={item.id}>
+                  <tr key={item.id} className="border-t border-line">
+                    <td className="px-4 py-3 text-fg">{item.name}</td>
+                    <td className="px-4 py-3 text-muted">{item.group}</td>
+                    <td className={"px-4 py-3 text-right tabular-nums " + (low ? "text-clay" : "text-fg")}>
+                      {qty} {item.unit}
+                    </td>
+                    <td className="px-4 py-3 text-right tabular-nums text-muted">{item.minQty}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-fg">{money(item.cost)}</td>
+                    <td className="px-4 py-3 text-right">
+                      <button type="button" onClick={() => adjustStock(item.id, -1, "Uso na sala", TODAY)} className="h-9 px-2 text-fg">
+                        Usar
+                      </button>
+                      <button type="button" onClick={() => setBuying(buying === item.id ? null : item.id)} className="h-9 px-2 text-fg">
+                        Comprar
+                      </button>
+                      <button type="button" onClick={() => openEditor({ kind: "item", id: item.id })} className="h-9 px-2 text-fg">
+                        Editar
+                      </button>
+                    </td>
+                  </tr>
+                  {buying === item.id ? (
+                    <tr key={`${item.id}-buy`} className="border-t border-line bg-panel-2">
+                      <td colSpan={6} className="px-4 py-3">
+                        <BuyForm itemId={item.id} accounts={accounts} onBuy={buyStock} onClose={() => setBuying(null)} />
+                      </td>
+                    </tr>
+                  ) : null}
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
     </Shell>
   );
@@ -92,13 +111,13 @@ function BuyForm({
   const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
   return (
     <form
-      className="mt-4 grid gap-2"
+      className="flex flex-wrap items-center gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         const parsedQty = Number(qty.replace(",", "."));
         const parsedAmount = parseAmount(amount);
-        if (!Number.isFinite(parsedQty) || parsedQty <= 0 || parsedAmount == null) {
-          toast.error("Informe quantidade e valor da compra.");
+        if (!Number.isFinite(parsedQty) || parsedQty <= 0 || parsedAmount == null || !accountId) {
+          toast.error(accountId ? "Informe quantidade e valor da compra." : "Cadastre uma conta antes de comprar.");
           return;
         }
         onBuy({ itemId, qty: parsedQty, amount: parsedAmount, accountId, at: TODAY });
@@ -106,18 +125,17 @@ function BuyForm({
         onClose();
       }}
     >
-      <div className="grid grid-cols-2 gap-2">
-        <input className="h-11 rounded-xl border border-line bg-ink px-3 text-sm" value={qty} onChange={(event) => setQty(event.target.value)} aria-label="Quantidade" />
-        <input className="h-11 rounded-xl border border-line bg-ink px-3 text-sm" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Valor" aria-label="Valor" />
-      </div>
-      <select className="h-11 rounded-xl border border-line bg-ink px-3 text-sm" value={accountId} onChange={(event) => setAccountId(event.target.value)}>
+      <input className="h-11 w-24 rounded-xl border border-line bg-white px-3 text-sm" value={qty} onChange={(event) => setQty(event.target.value)} aria-label="Quantidade" />
+      <input className="h-11 w-32 rounded-xl border border-line bg-white px-3 text-sm" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="Valor" aria-label="Valor" />
+      <select className="h-11 rounded-xl border border-line bg-white px-3 text-sm" value={accountId} onChange={(event) => setAccountId(event.target.value)}>
+        {accounts.length === 0 ? <option value="">Sem conta</option> : null}
         {accounts.map((account) => (
           <option key={account.id} value={account.id}>
             {account.name}
           </option>
         ))}
       </select>
-      <button type="submit" className="h-11 rounded-xl bg-mint text-sm font-semibold text-mint-ink">
+      <button type="submit" className="h-11 rounded-xl bg-mint px-4 text-sm font-semibold text-white">
         Lançar compra
       </button>
     </form>
