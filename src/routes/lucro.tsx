@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Shell } from "@/components/shell";
-import { fiscalOf, money, partnerDraws, periodMovements, sorted, yearMovements } from "@/lib/finance/data";
+import { TODAY, fiscalOf, money, partnerDraws, periodMovements, sorted, yearMovements } from "@/lib/finance/data";
 import { useFinance } from "@/lib/finance/store";
 
 export const Route = createFileRoute("/lucro")({ component: Lucro });
@@ -8,6 +8,7 @@ export const Route = createFileRoute("/lucro")({ component: Lucro });
 function Lucro() {
   const movements = useFinance((state) => state.movements);
   const partners = useFinance((state) => state.partners);
+  const accounts = useFinance((state) => state.accounts);
   const period = useFinance((state) => state.period);
   const openLaunch = useFinance((state) => state.openLaunch);
   const openEditor = useFinance((state) => state.openEditor);
@@ -37,78 +38,109 @@ function Lucro() {
       <p className="mt-3 text-sm text-muted">
         No recorte do topo: lucro {money(slice.lucro)} e retiradas {money(slice.retiradas)}.
       </p>
-      <section className="mt-3 rounded-2xl border border-line bg-panel p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl text-fg">Sócios</h2>
-          <button type="button" onClick={() => openEditor({ kind: "partner", id: null })} className="text-sm text-fg">
+      <section className="mt-3 overflow-hidden rounded-2xl border border-line bg-panel">
+        <div className="flex items-center justify-between gap-3 px-5 py-4">
+          <h2 className="text-lg font-semibold text-fg">Sócios</h2>
+          <button type="button" onClick={() => openEditor({ kind: "partner", id: null })} className="h-10 rounded-xl bg-mint px-3 text-sm font-semibold text-white">
             Novo sócio
           </button>
         </div>
-        <ul className="mt-4 divide-y divide-line">
-          {draws.map((partner) => (
-            <li key={partner.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <button type="button" onClick={() => openEditor({ kind: "partner", id: partner.id })} className="text-left">
-                <span className="block text-sm text-fg">
-                  {partner.name} · {partner.share}%
-                </span>
-                <span className="text-xs text-muted">
-                  Cota sobre o lucro {money(partner.quota)} · já retirou {money(partner.taken)}
-                </span>
-              </button>
-              <span className="flex items-center gap-3">
-                <span className={"text-sm tabular-nums " + (partner.gap < 0 ? "text-clay" : "text-fg")}>
-                  {partner.gap < 0 ? `${money(Math.abs(partner.gap))} acima da cota` : `${money(partner.gap)} dentro da cota`}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    openLaunch({
-                      preset: {
-                        mode: "retirada",
-                        at: "2026-12-10",
-                        time: "16:00",
-                        amount: "",
-                        categoryId: "distribuicao",
-                        methodId: "pix",
-                        accountId: "bb",
-                        centerId: "adm",
-                        description: "Retirada de lucros",
-                        party: partner.name,
-                        serviceId: "",
-                        payerId: "",
-                        partnerId: partner.id,
-                        counterAccountId: "",
-                        nf: "nao",
-                        billId: "",
-                      },
-                    })
-                  }
-                  className="h-11 rounded-xl bg-fg px-3 text-sm font-semibold text-ink"
-                >
-                  Retirar
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <table className="w-full text-sm">
+          <thead className="bg-panel-2 text-left text-xs text-muted">
+            <tr>
+              <th className="px-4 py-3 font-medium">Sócio</th>
+              <th className="px-4 py-3 text-right font-medium">Cota</th>
+              <th className="px-4 py-3 text-right font-medium">Já retirou</th>
+              <th className="px-4 py-3 text-right font-medium">Diferença</th>
+              <th className="px-4 py-3" />
+            </tr>
+          </thead>
+          <tbody>
+            {draws.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="px-4 py-8 text-muted">
+                  Nenhum sócio. A cota só existe depois do cadastro.
+                </td>
+              </tr>
+            ) : null}
+            {draws.map((partner) => (
+              <tr key={partner.id} className="border-t border-line">
+                <td className="px-4 py-3">
+                  <button type="button" onClick={() => openEditor({ kind: "partner", id: partner.id })} className="text-fg">
+                    {partner.name} · {partner.share}%
+                  </button>
+                </td>
+                <td className="px-4 py-3 text-right tabular-nums text-fg">{money(partner.quota)}</td>
+                <td className="px-4 py-3 text-right tabular-nums text-fg">{money(partner.taken)}</td>
+                <td className={"px-4 py-3 text-right tabular-nums " + (partner.gap < 0 ? "text-clay" : "text-fg")}>
+                  {partner.gap < 0 ? `${money(Math.abs(partner.gap))} acima` : money(partner.gap)}
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openLaunch({
+                        preset: {
+                          mode: "retirada",
+                          at: TODAY,
+                          time: "16:00",
+                          amount: "",
+                          categoryId: "",
+                          methodId: "",
+                          accountId: accounts[0]?.id ?? "",
+                          centerId: "",
+                          description: "Retirada de lucros",
+                          party: partner.name,
+                          serviceId: "",
+                          payerId: "",
+                          partnerId: partner.id,
+                          counterAccountId: "",
+                          nf: "nao",
+                          billId: "",
+                        },
+                      })
+                    }
+                    className="h-9 rounded-xl bg-fg px-3 text-sm font-semibold text-white"
+                  >
+                    Retirar
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
-      <section className="mt-3 rounded-2xl border border-line bg-panel p-5">
-        <h2 className="text-xl text-fg">Retiradas lançadas</h2>
-        <ul className="mt-3 divide-y divide-line">
-          {history.map((item) => (
-            <li key={item.id}>
-              <button type="button" onClick={() => openLaunch({ editId: item.id })} className="flex w-full items-center justify-between gap-3 py-3 text-left">
-                <span>
-                  <span className="block text-sm text-fg">{item.party || item.description}</span>
-                  <span className="text-xs text-fg">
-                    Editar · {item.at.split("-").reverse().join("/")}
-                  </span>
-                </span>
-                <span className="tabular-nums text-sm text-fg">− {money(item.amount)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      <section className="mt-3 overflow-hidden rounded-2xl border border-line bg-panel">
+        <h2 className="px-5 py-4 text-lg font-semibold text-fg">Retiradas lançadas</h2>
+        <table className="w-full text-sm">
+          <thead className="bg-panel-2 text-left text-xs text-muted">
+            <tr>
+              <th className="px-4 py-3 font-medium">Data</th>
+              <th className="px-4 py-3 font-medium">Sócio</th>
+              <th className="px-4 py-3 text-right font-medium">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {history.length === 0 ? (
+              <tr>
+                <td colSpan={3} className="px-4 py-8 text-muted">
+                  Nenhuma retirada.
+                </td>
+              </tr>
+            ) : null}
+            {history.map((item) => (
+              <tr key={item.id} className="border-t border-line">
+                <td className="px-4 py-3 tabular-nums text-fg">{item.at.split("-").reverse().join("/")}</td>
+                <td className="px-4 py-3">
+                  <button type="button" onClick={() => openLaunch({ editId: item.id })} className="text-fg">
+                    {item.party || item.description}
+                  </button>
+                </td>
+                <td className="px-4 py-3 text-right tabular-nums text-clay">− {money(item.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
     </Shell>
   );

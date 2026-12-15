@@ -15,7 +15,6 @@ function Relatorios() {
   const partners = useFinance((state) => state.partners);
   const period = useFinance((state) => state.period);
   const role = useFinance((state) => state.role);
-  const openEditor = useFinance((state) => state.openEditor);
   const view = periodMovements(movements, period);
   const flow = fiscalOf(view);
 
@@ -44,37 +43,47 @@ function Relatorios() {
           {canExport(role) ? "Exportar CSV" : "Exportação da gestão"}
         </button>
       </div>
-      <div className="grid gap-3 lg:grid-cols-3">
-        <Block title="Receitas" rows={groupSum(view, "in", "categoryId", (id) => labelOf(categories, id))} onEdit={(id) => openEditor({ kind: "category", id })} />
-        <Block title="Contas por categoria" rows={groupSum(view, "out", "categoryId", (id) => labelOf(categories, id), "operacao")} onEdit={(id) => openEditor({ kind: "category", id })} />
-        <Block title="Retiradas por sócio" rows={groupSum(view, "out", "partnerId", (id) => labelOf(partners, id), "retirada")} onEdit={(id) => openEditor({ kind: "partner", id })} />
+      <div className="grid gap-3">
+        <Table title="Receitas" rows={groupSum(view, "in", "categoryId", (id) => labelOf(categories, id))} />
+        <Table title="Contas por categoria" rows={groupSum(view, "out", "categoryId", (id) => labelOf(categories, id), "operacao")} />
+        <Table title="Retiradas por sócio" rows={groupSum(view, "out", "partnerId", (id) => labelOf(partners, id), "retirada")} />
+        <Table title="Por centro de custo" rows={groupSum(view, "out", "centerId", (id) => labelOf(centers, id), "operacao")} />
+        <Table title="Por forma de pagamento" rows={groupSum(view, "in", "methodId", (id) => labelOf(methods, id))} />
       </div>
-      <p className="mt-4 text-xs text-muted">Centros e formas continuam no cadastro. {labelOf(centers, "clinica")} · {labelOf(methods, "pix")}</p>
     </Shell>
   );
 }
 
-function Block({ title, rows, onEdit }: { title: string; rows: Array<{ id: string; name: string; value: number }>; onEdit: (id: string) => void }) {
-  const total = rows.reduce((sum, row) => sum + row.value, 0) || 1;
+function Table({ title, rows }: { title: string; rows: Array<{ id: string; name: string; value: number }> }) {
+  const total = rows.reduce((sum, row) => sum + row.value, 0);
   return (
-    <article className="rounded-2xl border border-line bg-panel p-5">
-      <h2 className="text-xl text-fg">{title}</h2>
-      <ul className="mt-4 space-y-3">
-        {rows.length === 0 ? <li className="text-sm text-muted">Sem movimento.</li> : null}
-        {rows.map((row) => (
-          <li key={row.id}>
-            <div className="flex justify-between gap-3 text-sm">
-              <button type="button" onClick={() => onEdit(row.id)} className="text-left text-fg">
-                {row.name}
-              </button>
-              <span className="tabular-nums text-muted">{money(row.value)}</span>
-            </div>
-            <div className="mt-1 h-2 overflow-hidden rounded-full bg-panel-2">
-              <div className="h-full rounded-full bg-mint" style={{ width: `${(row.value / total) * 100}%` }} />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </article>
+    <section className="overflow-hidden rounded-2xl border border-line bg-panel">
+      <h2 className="px-5 py-4 text-lg font-semibold text-fg">{title}</h2>
+      <table className="w-full text-sm">
+        <thead className="bg-panel-2 text-left text-xs text-muted">
+          <tr>
+            <th className="px-4 py-3 font-medium">Nome</th>
+            <th className="px-4 py-3 text-right font-medium">Valor</th>
+            <th className="px-4 py-3 text-right font-medium">Parte</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={3} className="px-4 py-6 text-muted">
+                Sem movimento.
+              </td>
+            </tr>
+          ) : null}
+          {rows.map((row) => (
+            <tr key={row.id} className="border-t border-line">
+              <td className="px-4 py-3 text-fg">{row.name}</td>
+              <td className="px-4 py-3 text-right tabular-nums text-fg">{money(row.value)}</td>
+              <td className="px-4 py-3 text-right tabular-nums text-muted">{total > 0 ? `${Math.round((row.value / total) * 100)}%` : "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
   );
 }

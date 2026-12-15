@@ -16,6 +16,7 @@ function Inventario() {
   const buyStock = useFinance((state) => state.buyStock);
   const [query, setQuery] = useState("");
   const [buying, setBuying] = useState<string | null>(null);
+  const [using, setUsing] = useState<string | null>(null);
   const needle = query.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
   const visible = items.filter((item) => !needle || `${item.name} ${item.group}`.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().includes(needle));
   const lows = items.filter((item) => stockQty(item.id, stockMoves) <= item.minQty).length;
@@ -67,9 +68,22 @@ function Inventario() {
                     <td className="px-4 py-3 text-right tabular-nums text-muted">{item.minQty}</td>
                     <td className="px-4 py-3 text-right tabular-nums text-fg">{money(item.cost)}</td>
                     <td className="px-4 py-3 text-right">
-                      <button type="button" onClick={() => adjustStock(item.id, -1, "Uso na sala", TODAY)} className="h-9 px-2 text-fg">
-                        Usar
+                      <button type="button" onClick={() => setUsing(using === item.id ? null : item.id)} className="h-9 px-2 text-fg">
+                        {using === item.id ? "Cancelar" : "Usar"}
                       </button>
+                      {using === item.id ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            adjustStock(item.id, -1, "Uso na sala", TODAY);
+                            setUsing(null);
+                            toast.success("Baixou 1 do estoque.");
+                          }}
+                          className="h-9 rounded-xl bg-mint px-3 text-sm font-semibold text-white"
+                        >
+                          Confirmar 1
+                        </button>
+                      ) : null}
                       <button type="button" onClick={() => setBuying(buying === item.id ? null : item.id)} className="h-9 px-2 text-fg">
                         Comprar
                       </button>

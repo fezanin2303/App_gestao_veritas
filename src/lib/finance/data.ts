@@ -238,7 +238,7 @@ export type Slice = { id: string; name: string; value: number };
 export function groupSum(
   list: Movement[],
   direction: Direction,
-  key: "categoryId" | "centerId" | "accountId" | "partnerId",
+  key: "categoryId" | "centerId" | "accountId" | "partnerId" | "methodId",
   nameFor: (id: string) => string,
   nature?: Nature,
 ): Slice[] {

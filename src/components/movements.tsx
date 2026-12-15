@@ -1,8 +1,9 @@
-import { formatDay, labelOf, money, type Movement } from "@/lib/finance/data";
+import { formatDay, labelOf, money, type Movement, type NfStatus } from "@/lib/finance/data";
 import { useFinance } from "@/lib/finance/store";
 
 export function MovementList({ items, empty }: { items: Movement[]; empty: string }) {
   const openLaunch = useFinance((state) => state.openLaunch);
+  const setNf = useFinance((state) => state.setNf);
   const accounts = useFinance((state) => state.accounts);
   const methods = useFinance((state) => state.methods);
   if (items.length === 0) {
@@ -12,8 +13,8 @@ export function MovementList({ items, empty }: { items: Movement[]; empty: strin
     <>
       <ul className="flex flex-col gap-2 md:hidden">
         {items.map((item) => (
-          <li key={item.id}>
-            <button type="button" onClick={() => openLaunch({ editId: item.id })} className="w-full rounded-2xl border border-line bg-panel p-4 text-left">
+          <li key={item.id} className="rounded-2xl border border-line bg-panel p-4">
+            <button type="button" onClick={() => openLaunch({ editId: item.id })} className="w-full text-left">
               <span className="flex items-start justify-between gap-3">
                 <span>
                   <span className="block text-xs text-muted">
@@ -24,6 +25,7 @@ export function MovementList({ items, empty }: { items: Movement[]; empty: strin
                 <Amount item={item} />
               </span>
             </button>
+            <NfField item={item} onChange={setNf} />
           </li>
         ))}
       </ul>
@@ -34,6 +36,7 @@ export function MovementList({ items, empty }: { items: Movement[]; empty: strin
               <th className="px-4 py-3 font-medium">Quando</th>
               <th className="px-4 py-3 font-medium">Histórico</th>
               <th className="px-4 py-3 font-medium">Conta</th>
+              <th className="px-4 py-3 font-medium">Nota</th>
               <th className="px-4 py-3 text-right font-medium">Valor</th>
               <th className="px-4 py-3 text-right font-medium"> </th>
             </tr>
@@ -49,6 +52,9 @@ export function MovementList({ items, empty }: { items: Movement[]; empty: strin
                   <History item={item} methods={methods} accounts={accounts} />
                 </td>
                 <td className="px-4 py-3 text-muted">{labelOf(accounts, item.accountId)}</td>
+                <td className="px-4 py-3">
+                  <NfField item={item} onChange={setNf} />
+                </td>
                 <td className="px-4 py-3 text-right">
                   <Amount item={item} />
                 </td>
@@ -66,6 +72,17 @@ export function MovementList({ items, empty }: { items: Movement[]; empty: strin
   );
 }
 
+function NfField({ item, onChange }: { item: Movement; onChange: (id: string, nf: NfStatus) => void }) {
+  if (item.direction !== "in" || item.nature === "transferencia") return <span className="text-xs text-muted">—</span>;
+  return (
+    <select value={item.nf} onChange={(event) => onChange(item.id, event.target.value as NfStatus)} className="mt-3 h-10 rounded-xl border border-line bg-white px-2 text-sm md:mt-0" aria-label="Nota fiscal">
+      <option value="nao">Não se aplica</option>
+      <option value="pendente">Sem nota</option>
+      <option value="emitida">Emitida</option>
+    </select>
+  );
+}
+
 function History({ item, methods, accounts }: { item: Movement; methods: Array<{ id: string; name: string }>; accounts: Array<{ id: string; name: string }> }) {
   const transfer = item.nature === "transferencia";
   return (
@@ -76,8 +93,6 @@ function History({ item, methods, accounts }: { item: Movement; methods: Array<{
         {item.nature === "retirada" ? "Retirada de lucros · " : ""}
         {!transfer && item.party ? `${item.party} · ` : ""}
         {!transfer ? labelOf(methods, item.methodId) : ""}
-        {item.direction === "in" && item.nf === "pendente" ? " · sem nota" : ""}
-        {item.direction === "in" && item.nf === "emitida" ? " · nota ok" : ""}
       </span>
     </>
   );

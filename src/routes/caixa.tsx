@@ -3,8 +3,8 @@ import { useMemo, useState } from "react";
 import { BalanceChart } from "@/components/charts";
 import { MovementList } from "@/components/movements";
 import { Shell } from "@/components/shell";
-import { accountBalance, balanceSeries, labelOf, money, periodMovements, sorted } from "@/lib/finance/data";
-import { useFinance } from "@/lib/finance/store";
+import { accountBalance, balanceSeries, billsMonth, formatMoneyInput, labelOf, money, periodMovements, scheduledBills, sorted } from "@/lib/finance/data";
+import { useFinance, type LaunchPreset } from "@/lib/finance/store";
 
 export const Route = createFileRoute("/caixa")({ component: Caixa });
 
@@ -15,9 +15,13 @@ function Caixa() {
   const accounts = useFinance((state) => state.accounts);
   const period = useFinance((state) => state.period);
   const openEditor = useFinance((state) => state.openEditor);
+  const openLaunch = useFinance((state) => state.openLaunch);
+  const bills = useFinance((state) => state.bills);
   const [flow, setFlow] = useState<Flow>("all");
   const [account, setAccount] = useState("all");
   const [query, setQuery] = useState("");
+  const month = billsMonth(period);
+  const agenda = month ? scheduledBills(movements, bills, month) : [];
   const series = useMemo(() => balanceSeries(periodMovements(movements, period), accounts), [movements, period, accounts]);
   const total = accounts.reduce((sum, item) => sum + accountBalance(item.id, movements, accounts), 0);
   const items = useMemo(() => {
@@ -61,6 +65,43 @@ function Caixa() {
           <BalanceChart rows={series} />
         </article>
       </section>
+      {month ? (
+        <section className="mb-4 overflow-hidden rounded-2xl border border-line">
+          <div className="flex items-center justify-between bg-panel px-4 py-3">
+            <h2 className="text-sm font-semibold text-fg">Contas fixas do mês</h2>
+            <button type="button" onClick={() => openEditor({ kind: "bill", id: null })} className="text-sm text-fg">
+              Nova
+            </button>
+          </div>
+          <table className="w-full text-sm">
+            <tbody>
+              {agenda.length === 0 ? (
+                <tr>
+                  <td className="px-4 py-4 text-muted">Nenhuma conta recorrente. O aluguel, o pró-labore e o restante entram aqui quando forem cadastrados.</td>
+                </tr>
+              ) : null}
+              {agenda.map((bill) => (
+                <tr key={bill.id} className="border-t border-line">
+                  <td className="px-4 py-3 text-fg">Dia {bill.day}</td>
+                  <td className="px-4 py-3 text-fg">{bill.description}</td>
+                  <td className="px-4 py-3 text-right tabular-nums text-fg">{money(bill.amount)}</td>
+                  <td className="px-4 py-3 text-right">
+                    {bill.launchedId ? (
+                      <button type="button" onClick={() => openLaunch({ editId: bill.launchedId ?? undefined })} className="h-9 text-sm text-muted">
+                        Lançada
+                      </button>
+                    ) : (
+                      <button type="button" onClick={() => openLaunch({ preset: billPreset(bill) })} className="h-9 rounded-xl bg-mint px-3 text-sm font-semibold text-white">
+                        Lançar
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar" className="h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm lg:max-w-sm" />
         <div className="flex gap-1 overflow-x-auto">
@@ -92,4 +133,25 @@ function Caixa() {
       <MovementList items={items} empty="Nenhum lançamento. Use Lançar para a primeira entrada ou saída." />
     </Shell>
   );
+}
+
+function billPreset(bill: { id: string; at: string; amount: number; categoryId: string; methodId: string; accountId: string; centerId: string; description: string; party: string }): LaunchPreset {
+  return {
+    mode: "out",
+    at: bill.at,
+    time: "09:00",
+    amount: formatMoneyInput(bill.amount),
+    categoryId: bill.categoryId,
+    methodId: bill.methodId,
+    accountId: bill.accountId,
+    centerId: bill.centerId,
+    description: bill.description,
+    party: bill.party,
+    serviceId: "",
+    payerId: "",
+    partnerId: "",
+    counterAccountId: "",
+    nf: "nao",
+    billId: bill.id,
+  };
 }

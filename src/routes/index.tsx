@@ -11,6 +11,8 @@ function Home() {
   const movements = useFinance((state) => state.movements);
   const accounts = useFinance((state) => state.accounts);
   const categories = useFinance((state) => state.categories);
+  const methods = useFinance((state) => state.methods);
+  const openEditor = useFinance((state) => state.openEditor);
   const period = useFinance((state) => state.period);
   const view = useMemo(() => periodMovements(movements, period), [movements, period]);
   const year = useMemo(() => fiscalOf(yearMovements(movements)), [movements]);
@@ -24,6 +26,23 @@ function Home() {
 
   return (
     <Shell>
+      {accounts.length === 0 || categories.length === 0 || methods.length === 0 ? (
+        <section className="mb-4 rounded-2xl border border-line bg-panel p-5">
+          <h2 className="text-lg font-semibold text-fg">Primeiro cadastro</h2>
+          <p className="mt-1 text-sm text-muted">Sem conta, categoria e forma de pagamento o lançamento não tem onde cair.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={() => openEditor({ kind: "account", id: null })} className={"h-11 rounded-xl px-4 text-sm font-semibold " + (accounts.length ? "border border-line text-fg" : "bg-mint text-white")}>
+              {accounts.length ? "Conta ok" : "Criar conta"}
+            </button>
+            <button type="button" onClick={() => openEditor({ kind: "category", id: null })} className={"h-11 rounded-xl px-4 text-sm font-semibold " + (categories.length ? "border border-line text-fg" : "bg-fg text-white")}>
+              {categories.length ? "Categoria ok" : "Criar categoria"}
+            </button>
+            <button type="button" onClick={() => openEditor({ kind: "method", id: null })} className={"h-11 rounded-xl px-4 text-sm font-semibold " + (methods.length ? "border border-line text-fg" : "bg-fg text-white")}>
+              {methods.length ? "Forma ok" : "Criar forma de pagamento"}
+            </button>
+          </div>
+        </section>
+      ) : null}
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Em caixa" value={money(saldo)} hint={formatLong(TODAY)} negative={saldo < 0} />
         <Metric label="Entradas" value={money(flow.entradas)} hint="No período escolhido" />
