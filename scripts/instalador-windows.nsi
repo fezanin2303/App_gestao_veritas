@@ -1,13 +1,13 @@
-; Instalador do Fluxo 1.0.000. Não é portátil.
+; Instalador do Fluxo 1.0.001. Não é portátil.
 ; Compilar: makensis scripts/instalador-windows.nsi
-; Silencioso: Fluxo-Setup-1.0.000.exe /S
+; Silencioso: Fluxo-Setup-1.0.001.exe /S
 ; O banco fluxo-consultorio fica no perfil do usuário e não entra neste pacote.
 
 Unicode true
 !include "MUI2.nsh"
 
 Name "Fluxo"
-OutFile "..\artifacts\Fluxo-Setup-1.0.000.exe"
+OutFile "..\artifacts\Fluxo-Setup-1.0.001.exe"
 InstallDir "$PROGRAMFILES64\Fluxo"
 InstallDirRegKey HKLM "Software\Fluxo" "InstallDir"
 RequestExecutionLevel admin
@@ -25,10 +25,10 @@ ShowInstDetails show
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "PortugueseBR"
 
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.0.0.1"
 VIAddVersionKey "ProductName" "Fluxo"
-VIAddVersionKey "FileVersion" "1.0.000"
-VIAddVersionKey "ProductVersion" "1.0.000"
+VIAddVersionKey "FileVersion" "1.0.001"
+VIAddVersionKey "ProductVersion" "1.0.001"
 VIAddVersionKey "FileDescription" "Controle financeiro do consultório"
 VIAddVersionKey "LegalCopyright" "Consultório Vanessa Klein"
 
@@ -41,7 +41,7 @@ Section "Fluxo"
   CreateShortcut "$DESKTOP\Fluxo.lnk" "$INSTDIR\Fluxo.exe"
   WriteRegStr HKLM "Software\Fluxo" "InstallDir" "$INSTDIR"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fluxo" "DisplayName" "Fluxo"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fluxo" "DisplayVersion" "1.0.000"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fluxo" "DisplayVersion" "1.0.001"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fluxo" "Publisher" "Consultório Vanessa Klein"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fluxo" "UninstallString" "$INSTDIR\Desinstalar.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Fluxo" "InstallLocation" "$INSTDIR"
