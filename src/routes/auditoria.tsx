@@ -12,6 +12,7 @@ function Auditoria() {
   return (
     <Shell>
       <p className="mb-4 max-w-2xl text-sm text-muted">Quem lançou, alterou nota, mexeu no estoque ou restaurou uma cópia. Os mais recentes ficam no topo.</p>
+      {audit.length === 0 ? <p className="rounded-2xl border border-line bg-panel px-4 py-8 text-sm text-muted">Nenhum evento ainda. O histórico aparece quando alguém lançar, editar ou excluir.</p> : null}
       <ul className="flex flex-col gap-2">
         {audit.map((event) => (
           <li key={event.id} className="rounded-2xl border border-line bg-panel px-4 py-3">

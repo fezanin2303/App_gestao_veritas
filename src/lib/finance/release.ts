@@ -1,4 +1,4 @@
-export const APP_VERSION = "1.0.0";
+export const APP_VERSION = "1.0.000";
 export const INSTALL_KIND = "setup.exe";
 export const CLINIC_DB_NAME = "fluxo-consultorio";
 
