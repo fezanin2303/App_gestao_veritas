@@ -1,8 +1,8 @@
 {
-  "version": "1.0.001",
+  "version": "1.0.002",
   "channel": "stable",
   "package": "setup",
-  "setup": "Fluxo-Setup-1.0.001.exe",
+  "setup": "Fluxo-Setup-1.0.002.exe",
   "portable": false,
-  "notes": "Primeira versão instalável. O setup grava o programa em Arquivos de Programas. O banco fluxo-consultorio fica no computador e não entra no instalador."
+  "notes": "A atualização passa a ler a última tag do GitHub."
 }

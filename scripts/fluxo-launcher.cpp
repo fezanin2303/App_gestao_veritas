@@ -18,6 +18,7 @@ static int start_server(const char *dir) {
   snprintf(command, sizeof command, "\"%s\\node.exe\" \"%s\\server\\index.mjs\"", dir, dir);
   SetEnvironmentVariableA("PORT", "4173");
   SetEnvironmentVariableA("HOST", "127.0.0.1");
+  SetEnvironmentVariableA("FLUXO_DESKTOP", "1");
   STARTUPINFOA si;
   ZeroMemory(&si, sizeof si);
   si.cb = sizeof si;

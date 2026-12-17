@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Shell } from "@/components/shell";
 import { APP_VERSION, versionBehind, type ReleaseManifest } from "@/lib/finance/release";
+import { baixarCopia, instalarAtualizacao } from "@/lib/finance/atualizar";
 import { CLINIC_DB_NAME } from "@/lib/clinic/db";
 import { CLOUD, loadSession, mirrorCloud, probeCloud, signInCloud, signOutCloud, type CloudProbe } from "@/lib/clinic/nuvem";
 import { ROLE_LABEL, canExport, money, type Role } from "@/lib/finance/data";
@@ -30,10 +31,15 @@ function Ajustes() {
   async function checkUpdate() {
     setChecking(true);
     try {
-      const response = await fetch("/release.json", { cache: "no-store" });
+      const response = await fetch("/api/latest", { cache: "no-store" });
       const manifest = (await response.json()) as ReleaseManifest;
+      if (manifest.ok === false || !manifest.version) {
+        toast.error("Não foi possível ler a última tag no GitHub.");
+        setRelease(null);
+        return;
+      }
       setRelease(manifest);
-      toast.success(versionBehind(APP_VERSION, manifest.version) ? `Há a versão ${manifest.version}.` : "Esta instalação já está na versão publicada.");
+      toast.success(versionBehind(APP_VERSION, manifest.version) ? `A tag ${manifest.version} está no GitHub.` : "Esta instalação já está na última tag.");
     } catch {
       toast.error("Não foi possível ler o manifesto de atualização.");
     } finally {
@@ -72,16 +78,28 @@ function Ajustes() {
               </div>
               <div className="border-t border-line pt-3">
                 <h2 className="text-lg font-semibold text-fg">Instalação</h2>
-                <p className="mt-2 max-w-2xl text-sm text-muted">Versão {APP_VERSION}. Setup em Arquivos de Programas, não é pasta portátil. Atualização parcial troca só os arquivos novos, com o programa fechado. O banco {CLINIC_DB_NAME} fica neste computador.</p>
+                <p className="mt-2 max-w-2xl text-sm text-muted">Versão {APP_VERSION}. A atualização olha a última tag do GitHub, não um arquivo local. Se a tag for mais nova, o setup entra em Arquivos de Programas com o programa fechado. O banco {CLINIC_DB_NAME} fica neste computador.</p>
                 <button type="button" onClick={() => void checkUpdate()} className="mt-3 h-11 rounded-xl bg-mint px-4 text-sm font-semibold text-white" disabled={checking}>
                   {checking ? "Verificando" : "Verificar atualização"}
                 </button>
                 {release ? (
                   <p className="mt-3 text-sm text-fg">
-                    Publicada {release.version}
+                    Tag {release.version}
                     {release.portable ? "" : ` · pacote ${release.setup}`}
                     {versionBehind(APP_VERSION, release.version) ? ` · ${release.notes}` : " · em dia"}
                   </p>
+                ) : null}
+                {release && versionBehind(APP_VERSION, release.version) ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      baixarCopia();
+                      void instalarAtualizacao(release);
+                    }}
+                    className="mt-3 h-11 rounded-xl border border-line px-4 text-sm font-semibold text-fg"
+                  >
+                    Instalar {release.version}
+                  </button>
                 ) : null}
               </div>
               <div className="border-t border-line pt-3">

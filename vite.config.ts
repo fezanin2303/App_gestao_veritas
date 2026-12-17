@@ -142,6 +142,42 @@ function authPopupPlugin(): Plugin {
   };
 }
 
+function latestReleasePlugin(): Plugin {
+  return {
+    name: "fluxo-latest-release",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const path = (req.url ?? "").split("?", 1)[0] ?? "";
+        if (path !== "/api/latest" && path !== "/api/atualizar") {
+          next();
+          return;
+        }
+        const chunks: Buffer[] = [];
+        for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        let payload: { version?: string } = {};
+        try {
+          payload = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as { version?: string };
+        } catch {
+          payload = {};
+        }
+        const { handleLatest } = (await import("./server/latest-release.mjs")) as {
+          handleLatest: (
+            method: string | undefined,
+            path: string,
+            payload?: { version?: string },
+          ) => Promise<{ status: number; body: unknown }>;
+        };
+        const result = await handleLatest(req.method, path, payload);
+        res.statusCode = result.status;
+        res.setHeader("content-type", "application/json; charset=utf-8");
+        res.setHeader("cache-control", "no-store");
+        res.end(JSON.stringify(result.body));
+      });
+    },
+  };
+}
+
 // `0.0.0.0:8080` is the live-preview contract — don't change host/port.
 // The dev server starts once `src/router.tsx` and `src/routes/` exist — see
 // AGENTS.md § "First scaffold".
@@ -161,6 +197,7 @@ export default defineConfig(({ command, isPreview }) => ({
     pgliteBootstrapPlugin(),
     // Before tanstackStart so /auth/popup never falls through to the SPA.
     authPopupPlugin(),
+    latestReleasePlugin(),
     // Dev-only /__app-env, read by scripts/check-auth-invariant.mjs.
     appEnvPlugin(),
     // PWA head + ?install=1 tutorial page; runs before Start/Nitro.

@@ -1,8 +1,9 @@
-export const APP_VERSION = "1.0.001";
+export const APP_VERSION = "1.0.002";
 export const INSTALL_KIND = "setup.exe";
 export const CLINIC_DB_NAME = "fluxo-consultorio";
 
 export type ReleaseManifest = {
+  ok?: boolean;
   version: string;
   channel: string;
   package: string;
@@ -11,6 +12,9 @@ export type ReleaseManifest = {
   delta?: string;
   deltaFrom?: string;
   notes: string;
+  htmlUrl?: string;
+  source?: string;
+  desktop?: boolean;
 };
 
 export function versionBehind(local: string, remote: string): boolean {
