@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Shell } from "@/components/shell";
-import { accountBalance, fiscalOf, money, periodMovements } from "@/lib/finance/data";
+import { TODAY, accountBalance, fiscalOf, money, periodMovements } from "@/lib/finance/data";
 import { useFinance } from "@/lib/finance/store";
 
 export const Route = createFileRoute("/contas")({ component: Contas });
@@ -50,7 +50,7 @@ function Contas() {
                   openLaunch({
                     preset: {
                       mode: "out",
-                      at: "2026-12-10",
+                      at: TODAY,
                       time: "09:00",
                       amount: "",
                       categoryId: "operacional",

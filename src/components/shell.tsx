@@ -4,7 +4,7 @@ import { useState } from "react";
 import { RecordEditor } from "@/components/editor";
 import { ChipUpdate } from "@/components/chip-update";
 import { LaunchDialog } from "@/components/launch";
-import { PERIODS, ROLE_LABEL, periodRange, type Period, type Role } from "@/lib/finance/data";
+import { PERIODS, ROLE_LABEL, canOpen, periodRange, type Period, type Role } from "@/lib/finance/data";
 import { useFinance } from "@/lib/finance/store";
 
 const NAV = [
@@ -34,10 +34,10 @@ const TITLES: Record<string, string> = {
   "/ajustes": "Cadastros",
 };
 
-function NavLinks({ path, onNavigate }: { path: string; onNavigate?: () => void }) {
+function NavLinks({ path, role, onNavigate }: { path: string; role: Role; onNavigate?: () => void }) {
   return (
     <nav className="flex flex-col gap-1">
-      {NAV.map((item) => {
+      {NAV.filter((item) => canOpen(role, item.to)).map((item) => {
         const active = path === item.to;
         const Icon = item.icon;
         return (
@@ -87,7 +87,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Brand />
         </div>
         <div className="flex-1 overflow-y-auto px-3">
-          <NavLinks path={path} />
+          <NavLinks path={path} role={role} />
         </div>
         <div className="border-t border-line px-3 py-4">
           <p className="mb-2 px-1 text-xs text-muted">Ver como</p>
@@ -122,7 +122,9 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="px-4 py-5 md:px-8 md:py-6">{children}</main>
+        <main className="px-4 py-5 md:px-8 md:py-6">
+          {canOpen(role, path) ? children : <p className="text-sm text-muted">Este perfil não abre esta tela. A secretária lança o caixa e vê o saldo. Relatórios, lucro e cadastros ficam com a gestão.</p>}
+        </main>
       </div>
       {menu ? (
         <div className="fixed inset-0 z-40 md:hidden">
@@ -135,7 +137,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-3">
-              <NavLinks path={path} onNavigate={() => setMenu(false)} />
+              <NavLinks path={path} role={role} onNavigate={() => setMenu(false)} />
             </div>
             <div className="border-t border-line px-3 py-4">
               <RoleSwitch

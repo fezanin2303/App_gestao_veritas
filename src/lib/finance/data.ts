@@ -69,8 +69,14 @@ export type StockMove = {
 
 export type AuditEvent = { id: string; at: string; role: Role; text: string };
 
-export const TODAY = "2026-12-10";
-export const YEAR_START = "2026-01-01";
+function localIso(date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+export const TODAY = localIso();
+export const YEAR_START = `${new Date().getFullYear()}-01-01`;
 
 export const ROLE_LABEL: Record<Role, string> = {
   secretaria: "Secretária",
@@ -105,17 +111,30 @@ const times = ["08:00", "08:40", "09:20", "10:00", "10:40", "11:20"];
 const MONTHS = ["2026-10", "2026-11", "2026-12"] as const;
 
 export const PERIODS: { id: Period; label: string }[] = [
-  { id: "mes", label: "Dezembro" },
-  { id: "anterior", label: "Novembro" },
+  { id: "mes", label: "Este mês" },
+  { id: "anterior", label: "Mês anterior" },
   { id: "tri", label: "Trimestre" },
   { id: "tudo", label: "Ano" },
 ];
 
+function monthBounds(date: Date): { start: string; end: string; label: string } {
+  const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const label = date.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  return { start: `${date.getFullYear()}-${month}-01`, end: `${date.getFullYear()}-${month}-${String(last).padStart(2, "0")}`, label };
+}
+
 export function periodRange(period: Period): { start: string; end: string; label: string } {
-  if (period === "mes") return { start: "2026-12-01", end: "2026-12-31", label: "Dezembro 2026" };
-  if (period === "anterior") return { start: "2026-11-01", end: "2026-11-30", label: "Novembro 2026" };
-  if (period === "tri") return { start: "2026-10-01", end: "2026-12-31", label: "Outubro a dezembro" };
-  return { start: YEAR_START, end: "2026-12-31", label: "Ano 2026" };
+  const now = new Date();
+  if (period === "mes") return monthBounds(now);
+  if (period === "anterior") return monthBounds(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  if (period === "tri") {
+    const start = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+    const current = monthBounds(now);
+    const from = monthBounds(start);
+    return { start: from.start, end: current.end, label: "Últimos três meses" };
+  }
+  return { start: YEAR_START, end: TODAY, label: `Ano ${now.getFullYear()}` };
 }
 
 export function money(value: number): string {
@@ -305,18 +324,14 @@ export function balanceSeries(list: Movement[], accounts: Account[]): Array<{ la
 }
 
 export function chartSeries(list: Movement[], period: Period): ChartRow[] {
-  if (period === "mes" || period === "anterior") {
-    const months = [...new Set(list.map((item) => item.at.slice(0, 7)))].filter((key) => /^\d{4}-\d{2}$/.test(key)).sort();
-    const ym = period === "anterior" ? months.at(-2) : months.at(-1);
-    return ym ? daySeries(ym, list, 1) : [];
-  }
-  return monthSeries(list);
+  const range = periodRange(period);
+  const inside = list.filter((item) => item.at >= range.start && item.at <= range.end);
+  if (period === "mes" || period === "anterior") return daySeries(range.start.slice(0, 7), inside, 1);
+  return monthSeries(inside);
 }
 
-export function billAmount(bill: Bill, ym: string): number {
-  if (!bill.vary) return bill.amount;
-  const bump = ym === "2026-10" ? -48 : ym === "2026-12" ? 36 : 0;
-  return Math.round((bill.amount + bump) * 100) / 100;
+export function billAmount(bill: Bill, _ym: string): number {
+  return bill.amount;
 }
 
 export type ScheduledBill = Bill & { at: string; amount: number; launchedId: string | null };
@@ -333,9 +348,8 @@ export function scheduledBills(list: Movement[], bills: Bill[], ym: string): Sch
 }
 
 export function billsMonth(period: Period): string | null {
-  if (period === "mes") return "2026-12";
-  if (period === "anterior") return "2026-11";
-  return null;
+  if (period !== "mes" && period !== "anterior") return null;
+  return periodRange(period).start.slice(0, 7);
 }
 
 export function cashPending(list: Movement[]): Movement[] {
@@ -344,6 +358,13 @@ export function cashPending(list: Movement[]): Movement[] {
 
 export function canExport(role: Role): boolean {
   return role !== "secretaria";
+}
+
+export function canOpen(role: Role, path: string): boolean {
+  if (role === "admin") return true;
+  if (path === "/ajustes") return false;
+  if (role === "gestor") return true;
+  return !["/lucro", "/relatorios", "/auditoria", "/servicos"].includes(path);
 }
 
 export function newId(prefix: string): string {
