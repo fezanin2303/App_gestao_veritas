@@ -25,7 +25,7 @@ ShowInstDetails show
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "PortugueseBR"
 
-VIProductVersion "1.0.0.2"
+VIProductVersion "1.0.2.0"
 VIAddVersionKey "ProductName" "Fluxo"
 VIAddVersionKey "FileVersion" "1.0.002"
 VIAddVersionKey "ProductVersion" "1.0.002"

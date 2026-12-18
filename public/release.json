@@ -4,5 +4,5 @@
   "package": "setup",
   "setup": "Fluxo-Setup-1.0.002.exe",
   "portable": false,
-  "notes": "A atualização passa a ler a última tag do GitHub."
+  "notes": "A atualização lê a última tag do GitHub. O setup instala em Arquivos de Programas. O banco fica no computador."
 }
