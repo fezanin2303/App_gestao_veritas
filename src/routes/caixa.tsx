@@ -151,6 +151,9 @@ function billPreset(bill: { id: string; at: string; amount: number; categoryId: 
     payerId: "",
     partnerId: "",
     counterAccountId: "",
+    subcategoryId: "",
+    supplierId: "",
+    receiptName: "",
     nf: "nao",
     billId: bill.id,
   };

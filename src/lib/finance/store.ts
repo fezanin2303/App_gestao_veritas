@@ -34,11 +34,14 @@ export type LaunchPreset = {
   payerId: string;
   partnerId: string;
   counterAccountId: string;
+  subcategoryId: string;
+  supplierId: string;
+  receiptName: string;
   nf: Movement["nf"];
   billId: string;
 };
 
-export type EditorKind = "account" | "category" | "service" | "payer" | "method" | "center" | "rule" | "bill" | "partner" | "item";
+export type EditorKind = "account" | "category" | "service" | "payer" | "method" | "center" | "rule" | "bill" | "partner" | "item" | "supplier" | "subcategory";
 export type EditorState = { kind: EditorKind; id: string | null } | null;
 type Composer = { open: boolean; editId: string | null; preset: LaunchPreset | null };
 
@@ -52,10 +55,13 @@ export type FinanceState = {
   payers: Named[];
   methods: Named[];
   centers: Named[];
+  suppliers: Named[];
+  subcategories: Named[];
   partners: Partner[];
   rules: Rule[];
   bills: Bill[];
   movements: Movement[];
+  receipts: Record<string, string>;
   items: StockItem[];
   stockMoves: StockMove[];
   audit: AuditEvent[];
@@ -71,12 +77,13 @@ export type FinanceState = {
   saveMovement: (movement: Movement) => void;
   removeMovement: (id: string) => void;
   setNf: (id: string, nf: Movement["nf"]) => void;
+  saveReceipt: (id: string, data: string) => void;
   saveAccount: (account: Account) => void;
   removeAccount: (id: string) => string | null;
   saveCategory: (category: Category) => void;
   removeCategory: (id: string) => string | null;
-  saveNamed: (bucket: "services" | "payers" | "methods" | "centers", item: Named) => void;
-  removeNamed: (bucket: "services" | "payers" | "methods" | "centers", id: string) => string | null;
+  saveNamed: (bucket: "services" | "payers" | "methods" | "centers" | "suppliers" | "subcategories", item: Named) => void;
+  removeNamed: (bucket: "services" | "payers" | "methods" | "centers" | "suppliers" | "subcategories", id: string) => string | null;
   savePartner: (partner: Partner) => void;
   removePartner: (id: string) => string | null;
   saveRule: (rule: Rule) => void;
@@ -97,10 +104,13 @@ export type BackupPayload = {
   payers: Named[];
   methods: Named[];
   centers: Named[];
+  suppliers: Named[];
+  subcategories: Named[];
   partners: Partner[];
   rules: Rule[];
   bills: Bill[];
   movements: Movement[];
+  receipts: Record<string, string>;
   items: StockItem[];
   stockMoves: StockMove[];
 };
@@ -123,10 +133,13 @@ export const useFinance = create<FinanceState>()((set, get) => ({
       payers: seedPayers,
       methods: seedMethods,
       centers: seedCenters,
+      suppliers: [],
+      subcategories: [],
       partners: seedPartners,
       rules: seedRules,
       bills: seedBills,
       movements: seedMovements,
+      receipts: {},
       items: seedItems,
       stockMoves: seedStockMoves,
       audit: seedAudit,
@@ -147,8 +160,11 @@ export const useFinance = create<FinanceState>()((set, get) => ({
       removeMovement: (id) =>
         set((state) => {
           const found = state.movements.find((item) => item.id === id);
+          const receipts = { ...state.receipts };
+          delete receipts[id];
           return {
             movements: state.movements.filter((item) => item.id !== id),
+            receipts,
             composer: { open: false, editId: null, preset: null },
             audit: trace(state, `Excluiu ${found?.description ?? "um lançamento"}`),
           };
@@ -161,6 +177,7 @@ export const useFinance = create<FinanceState>()((set, get) => ({
             audit: trace(state, nf === "emitida" ? `Nota emitida em ${found?.description ?? "entrada"}` : `Nota pendente em ${found?.description ?? "entrada"}`),
           };
         }),
+      saveReceipt: (id, data) => set((state) => ({ receipts: { ...state.receipts, [id]: data } })),
       saveAccount: (account) => set((state) => ({ accounts: upsert(state.accounts, account) })),
       removeAccount: (id) => {
         const state = get();
@@ -187,7 +204,9 @@ export const useFinance = create<FinanceState>()((set, get) => ({
           (bucket === "services" && (state.movements.some((item) => item.serviceId === id) || state.rules.some((item) => item.serviceId === id))) ||
           (bucket === "payers" && (state.movements.some((item) => item.payerId === id) || state.rules.some((item) => item.payerId === id))) ||
           (bucket === "methods" && (state.movements.some((item) => item.methodId === id) || state.rules.some((item) => item.methodId === id) || state.bills.some((item) => item.methodId === id))) ||
-          (bucket === "centers" && (state.movements.some((item) => item.centerId === id) || state.bills.some((item) => item.centerId === id)));
+          (bucket === "centers" && (state.movements.some((item) => item.centerId === id) || state.bills.some((item) => item.centerId === id))) ||
+          (bucket === "suppliers" && state.movements.some((item) => item.supplierId === id)) ||
+          (bucket === "subcategories" && state.movements.some((item) => item.subcategoryId === id));
         if (used) return "Este item está em uso. Renomeie, ou troque os lançamentos antes de excluir.";
         set({ [bucket]: list.filter((item) => item.id !== id), editor: null });
         return null;
@@ -246,6 +265,9 @@ export const useFinance = create<FinanceState>()((set, get) => ({
           counterAccountId: "",
           nf: "nao",
           billId: "",
+          subcategoryId: "",
+          supplierId: "",
+          receiptName: "",
         };
         set({
           movements: [...state.movements, movement],
@@ -264,10 +286,13 @@ export const useFinance = create<FinanceState>()((set, get) => ({
           payers: payload.payers ?? [],
           methods: payload.methods ?? [],
           centers: payload.centers ?? [],
+          suppliers: payload.suppliers ?? [],
+          subcategories: payload.subcategories ?? [],
           partners: payload.partners ?? [],
           rules: payload.rules ?? [],
           bills: payload.bills ?? [],
           movements: payload.movements,
+          receipts: payload.receipts ?? {},
           items: payload.items ?? [],
           stockMoves: payload.stockMoves ?? [],
           audit: trace(state, "Restaurou uma cópia da base."),

@@ -36,6 +36,9 @@ export type Movement = {
   payerId: string;
   partnerId: string;
   counterAccountId: string;
+  subcategoryId: string;
+  supplierId: string;
+  receiptName: string;
   nf: NfStatus;
   billId: string;
 };
@@ -394,13 +397,16 @@ export function partnerDraws(list: Movement[], partners: Partner[], lucro: numbe
   });
 }
 
-function blankMove(partial: Omit<Movement, "nature" | "partnerId" | "counterAccountId" | "serviceId" | "payerId" | "nf" | "billId"> & Partial<Movement>): Movement {
+function blankMove(partial: Omit<Movement, "nature" | "partnerId" | "counterAccountId" | "serviceId" | "payerId" | "nf" | "billId" | "subcategoryId" | "supplierId" | "receiptName"> & Partial<Movement>): Movement {
   return {
     nature: "operacao",
     partnerId: "",
     counterAccountId: "",
     serviceId: "",
     payerId: "",
+    subcategoryId: "",
+    supplierId: "",
+    receiptName: "",
     nf: "nao",
     billId: "",
     ...partial,

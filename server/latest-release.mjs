@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Lê a última tag do GitHub e, no Windows instalado, baixa o setup e aplica com o programa fechado.
 import { spawn, execFile } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";

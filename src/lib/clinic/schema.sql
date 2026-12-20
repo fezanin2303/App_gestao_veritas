@@ -92,6 +92,9 @@ create table if not exists lancamentos (
   socio text not null default '',
   nf text not null default 'nao',
   recorrente text not null default '',
+  subcategoria text not null default '',
+  fornecedor text not null default '',
+  comprovante text not null default '',
   updated_at text,
   device_id text,
   sync_status text not null default 'pending',
@@ -99,6 +102,16 @@ create table if not exists lancamentos (
 );
 
 create index if not exists idx_lancamentos_data on lancamentos (data);
+
+create table if not exists comprovantes (
+  codigo text primary key,
+  nome text not null default '',
+  conteudo text not null default '',
+  updated_at text,
+  device_id text,
+  sync_status text not null default 'pending',
+  deleted_at text
+);
 
 create table if not exists estoque (
   codigo text primary key,

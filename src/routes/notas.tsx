@@ -30,7 +30,7 @@ function Notas() {
     <Shell>
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-sm text-muted">Entradas ainda sem nota</p>
+          <p className="text-sm text-muted">Espécie e demais entradas que ainda não foram declaradas em nota</p>
           <p className={"text-3xl font-semibold tabular-nums " + (pendingSum > 0 ? "text-clay" : "text-fg")}>{money(pendingSum)}</p>
         </div>
         <div className="flex gap-2">

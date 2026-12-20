@@ -11,6 +11,8 @@ const TITLES: Record<EditorKind, [string, string]> = {
   payer: ["Novo convênio", "Editar convênio"],
   method: ["Nova forma", "Editar forma"],
   center: ["Novo centro", "Editar centro"],
+  supplier: ["Novo fornecedor", "Editar fornecedor"],
+  subcategory: ["Nova subcategoria", "Editar subcategoria"],
   rule: ["Nova regra", "Editar regra"],
   bill: ["Nova conta recorrente", "Editar conta recorrente"],
   partner: ["Novo sócio", "Editar sócio"],
@@ -214,8 +216,19 @@ function CategoryForm({ id, armed, arm }: { id: string | null; armed: boolean; a
   );
 }
 
-function NamedForm({ bucket, id, armed, arm }: { bucket: "service" | "payer" | "method" | "center"; id: string | null; armed: boolean; arm: () => void }) {
-  const key = bucket === "service" ? "services" : bucket === "payer" ? "payers" : bucket === "method" ? "methods" : "centers";
+function NamedForm({ bucket, id, armed, arm }: { bucket: "service" | "payer" | "method" | "center" | "supplier" | "subcategory"; id: string | null; armed: boolean; arm: () => void }) {
+  const key =
+    bucket === "service"
+      ? "services"
+      : bucket === "payer"
+        ? "payers"
+        : bucket === "method"
+          ? "methods"
+          : bucket === "supplier"
+            ? "suppliers"
+            : bucket === "subcategory"
+              ? "subcategories"
+              : "centers";
   const current = useFinance((state) => state[key].find((item) => item.id === id));
   const saveNamed = useFinance((state) => state.saveNamed);
   const removeNamed = useFinance((state) => state.removeNamed);

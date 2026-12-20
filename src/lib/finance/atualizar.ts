@@ -10,10 +10,13 @@ export function baixarCopia() {
     payers: state.payers,
     methods: state.methods,
     centers: state.centers,
+    suppliers: state.suppliers,
+    subcategories: state.subcategories,
     partners: state.partners,
     rules: state.rules,
     bills: state.bills,
     movements: state.movements,
+    receipts: state.receipts,
     items: state.items,
     stockMoves: state.stockMoves,
   };

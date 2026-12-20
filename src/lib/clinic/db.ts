@@ -115,6 +115,8 @@ function snapshot(state: FinanceState) {
     ...state.payers.map((item) => ({ ...item, grupo: "convenio" })),
     ...state.methods.map((item) => ({ ...item, grupo: "forma" })),
     ...state.centers.map((item) => ({ ...item, grupo: "centro" })),
+    ...state.suppliers.map((item) => ({ ...item, grupo: "fornecedor" })),
+    ...state.subcategories.map((item) => ({ ...item, grupo: "subcategoria" })),
   ];
   for (const item of catalogs) put("cadastros", item.id, { codigo: item.id, grupo: item.grupo, valor: item.name });
   retire("cadastros", catalogs.map((item) => item.id));
@@ -157,9 +159,17 @@ function snapshot(state: FinanceState) {
       socio: item.partnerId,
       nf: item.nf,
       recorrente: item.billId,
+      subcategoria: item.subcategoryId,
+      fornecedor: item.supplierId,
+      comprovante: item.receiptName,
     });
   }
   retire("lancamentos", state.movements.map((item) => item.id));
+  for (const [codigo, conteudo] of Object.entries(state.receipts)) {
+    const nome = state.movements.find((item) => item.id === codigo)?.receiptName ?? "";
+    put("comprovantes", codigo, { codigo, nome, conteudo });
+  }
+  retire("comprovantes", Object.keys(state.receipts));
   for (const item of state.items) put("estoque", item.id, { codigo: item.id, nome: item.name, grupo: item.group, unidade: item.unit, minimo: item.minQty, custo: item.cost });
   retire("estoque", state.items.map((item) => item.id));
   for (const item of state.stockMoves) put("estoque_mov", item.id, { codigo: item.id, data: item.at, item: item.itemId, quantidade: item.qty, nota: item.note });
@@ -196,6 +206,14 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
   const bytes = await readBytes();
   database = bytes ? new SQL.Database(bytes) : new SQL.Database();
   database.run(schema);
+  for (const [column, definition] of [
+    ["subcategoria", "text not null default ''"],
+    ["fornecedor", "text not null default ''"],
+    ["comprovante", "text not null default ''"],
+  ] as const) {
+    const names = rows("pragma table_info(lancamentos)").map((row) => text(row.name));
+    if (!names.includes(column)) database.run(`alter table lancamentos add column ${column} ${definition}`);
+  }
   if (config("geracao") !== "vazio-1") {
     database = new SQL.Database();
     database.run(schema);
@@ -207,7 +225,7 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
   }
   put("configuracoes", "geracao", { chave: "geracao", valor: "vazio-1" });
   if (config("iniciado") !== "1") return null;
-  for (const table of ["contas", "categorias", "cadastros", "socios", "regras", "recorrentes", "lancamentos", "estoque", "estoque_mov", "auditoria"]) absorb(table);
+  for (const table of ["contas", "categorias", "cadastros", "socios", "regras", "recorrentes", "lancamentos", "comprovantes", "estoque", "estoque_mov", "auditoria"]) absorb(table);
   absorb("configuracoes", "chave");
   const catalogs = rows("select codigo, grupo, valor from cadastros where deleted_at is null");
   const named = (grupo: string) => catalogs.filter((item) => item.grupo === grupo).map((item) => ({ id: text(item.codigo), name: text(item.valor) }));
@@ -226,6 +244,8 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
     payers: named("convenio"),
     methods: named("forma"),
     centers: named("centro"),
+    suppliers: named("fornecedor"),
+    subcategories: named("subcategoria"),
     partners: rows("select * from socios where deleted_at is null").map((item) => ({ id: text(item.codigo), name: text(item.nome), share: Number(item.cota) || 0 })),
     rules: rows("select * from regras where deleted_at is null").map((item) => ({
       id: text(item.codigo),
@@ -266,7 +286,11 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
       partnerId: text(item.socio),
       nf: text(item.nf) === "emitida" || text(item.nf) === "pendente" ? (text(item.nf) as "emitida" | "pendente") : "nao",
       billId: text(item.recorrente),
+      subcategoryId: text(item.subcategoria),
+      supplierId: text(item.fornecedor),
+      receiptName: text(item.comprovante),
     })),
+    receipts: Object.fromEntries(rows("select codigo, conteudo from comprovantes where deleted_at is null").map((item) => [text(item.codigo), text(item.conteudo)])),
     items: rows("select * from estoque where deleted_at is null").map((item) => ({
       id: text(item.codigo),
       name: text(item.nome),

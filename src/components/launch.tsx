@@ -22,6 +22,9 @@ function emptyDraft(categoryId: string, accountId: string, methodId: string): Dr
     payerId: "unimed",
     partnerId: "",
     counterAccountId: "",
+    subcategoryId: "",
+    supplierId: "",
+    receiptName: "",
     nf: "emitida",
     billId: "",
   };
@@ -48,6 +51,9 @@ function fromMovement(item: Movement): Draft {
     payerId: item.payerId,
     partnerId: item.partnerId,
     counterAccountId: item.counterAccountId,
+    subcategoryId: item.subcategoryId,
+    supplierId: item.supplierId,
+    receiptName: item.receiptName,
     nf: item.nf,
     billId: item.billId,
   };
@@ -62,18 +68,24 @@ export function LaunchDialog() {
   const payers = useFinance((state) => state.payers);
   const methods = useFinance((state) => state.methods);
   const centers = useFinance((state) => state.centers);
+  const suppliers = useFinance((state) => state.suppliers);
+  const subcategories = useFinance((state) => state.subcategories);
+  const receipts = useFinance((state) => state.receipts);
   const partners = useFinance((state) => state.partners);
   const rules = useFinance((state) => state.rules);
   const closeLaunch = useFinance((state) => state.closeLaunch);
   const saveMovement = useFinance((state) => state.saveMovement);
+  const saveReceipt = useFinance((state) => state.saveReceipt);
   const removeMovement = useFinance((state) => state.removeMovement);
   const [draft, setDraft] = useState<Draft>(() => emptyDraft("consultas", "bb", "pix"));
+  const [file, setFile] = useState<File | null>(null);
   const [keep, setKeep] = useState(false);
   const [armed, setArmed] = useState(false);
 
   useEffect(() => {
     if (!composer.open) return;
     setArmed(false);
+    setFile(null);
     const state = useFinance.getState();
     const base = emptyDraft(
       state.categories.find((item) => item.direction === "in")?.id ?? "",
@@ -197,10 +209,20 @@ export function LaunchDialog() {
       payerId: draft.mode === "in" ? draft.payerId : "",
       partnerId: draft.mode === "retirada" ? draft.partnerId : "",
       counterAccountId: draft.mode === "transferencia" ? draft.counterAccountId : "",
+      subcategoryId: draft.mode === "transferencia" || draft.mode === "retirada" ? "" : draft.subcategoryId,
+      supplierId: draft.mode === "out" ? draft.supplierId : "",
+      receiptName: file?.name || draft.receiptName,
       nf: draft.mode === "in" ? draft.nf : "nao",
       billId: draft.billId,
     };
     saveMovement(movement);
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") saveReceipt(movement.id, reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
     toast.success(composer.editId ? "Lançamento atualizado." : draft.mode === "retirada" ? "Retirada registrada. O lucro disponível já mudou." : "Lançamento registrado.");
     if (keep && !composer.editId) return;
     closeLaunch();
@@ -292,8 +314,18 @@ export function LaunchDialog() {
             <input className={field + " tabular-nums"} inputMode="decimal" value={draft.amount} onChange={(event) => patch({ amount: event.target.value })} placeholder="0,00" required />
           </Field>
           {draft.mode !== "retirada" && draft.mode !== "transferencia" ? (
-            <Field label="Categoria">
-              <Select value={draft.categoryId} onChange={(categoryId) => patch({ categoryId })} options={visibleCategories} />
+            <>
+              <Field label="Categoria">
+                <Select value={draft.categoryId} onChange={(categoryId) => patch({ categoryId })} options={visibleCategories} />
+              </Field>
+              <Field label="Subcategoria">
+                <Select value={draft.subcategoryId} onChange={(subcategoryId) => patch({ subcategoryId })} options={[{ id: "", name: "Sem subcategoria" }, ...subcategories]} />
+              </Field>
+            </>
+          ) : null}
+          {draft.mode === "out" ? (
+            <Field label="Fornecedor">
+              <Select value={draft.supplierId} onChange={(supplierId) => patch({ supplierId })} options={[{ id: "", name: "Sem fornecedor" }, ...suppliers]} />
             </Field>
           ) : null}
           <Field label={draft.mode === "transferencia" ? "Conta de origem" : "Conta"}>
@@ -306,6 +338,24 @@ export function LaunchDialog() {
           ) : null}
           <Field label="Centro de custo">
             <Select value={draft.centerId} onChange={(centerId) => patch({ centerId })} options={centers} />
+          </Field>
+          <Field label="Comprovante">
+            <input
+              className={field}
+              type="file"
+              accept="image/*,.pdf"
+              onChange={(event) => {
+                const picked = event.target.files?.[0] ?? null;
+                setFile(picked);
+                patch({ receiptName: picked?.name ?? draft.receiptName });
+              }}
+            />
+            {draft.receiptName ? <p className="mt-1 text-xs text-muted">{draft.receiptName}</p> : null}
+            {composer.editId && receipts[composer.editId] ? (
+              <a className="mt-1 inline-block text-sm text-fg" href={receipts[composer.editId]} download={draft.receiptName || "comprovante"}>
+                Abrir comprovante
+              </a>
+            ) : null}
           </Field>
           <Field label="Descrição">
             <input className={field} value={draft.description} onChange={(event) => patch({ description: event.target.value })} required />

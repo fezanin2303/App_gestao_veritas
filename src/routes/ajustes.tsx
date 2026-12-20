@@ -19,6 +19,8 @@ function Ajustes() {
   const categories = useFinance((state) => state.categories);
   const methods = useFinance((state) => state.methods);
   const centers = useFinance((state) => state.centers);
+  const suppliers = useFinance((state) => state.suppliers);
+  const subcategories = useFinance((state) => state.subcategories);
   const partners = useFinance((state) => state.partners);
   const bills = useFinance((state) => state.bills);
   const stockMoves = useFinance((state) => state.stockMoves);
@@ -63,6 +65,8 @@ function Ajustes() {
           {tab === "socios" ? <Rows title="Sócios" onNew={() => openEditor({ kind: "partner", id: null })} rows={partners.map((item) => ({ id: item.id, kind: "partner" as EditorKind, cells: [item.name, `${item.share}%`] }))} heads={["Nome", "Cota"]} /> : null}
           {tab === "formas" ? <Rows title="Formas de pagamento" onNew={() => openEditor({ kind: "method", id: null })} rows={methods.map((item) => ({ id: item.id, kind: "method" as EditorKind, cells: [item.name] }))} heads={["Forma"]} /> : null}
           {tab === "centros" ? <Rows title="Centros de custo" onNew={() => openEditor({ kind: "center", id: null })} rows={centers.map((item) => ({ id: item.id, kind: "center" as EditorKind, cells: [item.name] }))} heads={["Centro"]} /> : null}
+          {tab === "subcategorias" ? <Rows title="Subcategorias" onNew={() => openEditor({ kind: "subcategory", id: null })} rows={subcategories.map((item) => ({ id: item.id, kind: "subcategory" as EditorKind, cells: [item.name] }))} heads={["Subcategoria"]} /> : null}
+          {tab === "fornecedores" ? <Rows title="Fornecedores" onNew={() => openEditor({ kind: "supplier", id: null })} rows={suppliers.map((item) => ({ id: item.id, kind: "supplier" as EditorKind, cells: [item.name] }))} heads={["Fornecedor"]} /> : null}
           {tab === "recorrentes" ? <Rows title="Contas recorrentes" onNew={() => openEditor({ kind: "bill", id: null })} rows={bills.map((item) => ({ id: item.id, kind: "bill" as EditorKind, cells: [`Dia ${item.day}`, item.description, money(item.amount)] }))} heads={["Quando", "Descrição", "Valor"]} /> : null}
           {tab === "sistema" ? (
             <div className="space-y-3">
@@ -117,10 +121,13 @@ function Ajustes() {
                         payers: state.payers,
                         methods: state.methods,
                         centers: state.centers,
+                        suppliers: state.suppliers,
+                        subcategories: state.subcategories,
                         partners: state.partners,
                         rules: state.rules,
                         bills: state.bills,
                         movements: state.movements,
+                        receipts: state.receipts,
                         items: state.items,
                         stockMoves: state.stockMoves,
                       };
@@ -258,11 +265,13 @@ function CloudCard() {
   );
 }
 
-type Tab = "contas" | "categorias" | "socios" | "formas" | "centros" | "recorrentes" | "sistema";
+type Tab = "contas" | "categorias" | "subcategorias" | "fornecedores" | "socios" | "formas" | "centros" | "recorrentes" | "sistema";
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: "contas", label: "Contas" },
   { id: "categorias", label: "Categorias" },
+  { id: "subcategorias", label: "Subcategorias" },
+  { id: "fornecedores", label: "Fornecedores" },
   { id: "socios", label: "Sócios" },
   { id: "formas", label: "Formas" },
   { id: "centros", label: "Centros" },
