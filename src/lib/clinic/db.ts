@@ -347,6 +347,7 @@ const MIRROR_TABLES: Array<[string, string]> = [
   ["regras", "codigo"],
   ["recorrentes", "codigo"],
   ["lancamentos", "codigo"],
+  ["comprovantes", "codigo"],
   ["estoque", "codigo"],
   ["estoque_mov", "codigo"],
   ["auditoria", "codigo"],

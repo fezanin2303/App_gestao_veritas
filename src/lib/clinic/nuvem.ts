@@ -124,7 +124,7 @@ export async function mirrorCloud(): Promise<string> {
   const session = await freshToken();
   if (!session) return "Entre com o e-mail do consultório antes de espelhar.";
   const probe = await probeCloud();
-  if (probe === "sem-tabelas") return "As tabelas do espelho ainda não existem neste projeto. Falta aplicar o SQL — a senha do Postgres não veio com as chaves.";
+  if (probe === "sem-tabelas") return "As tabelas do espelho ainda não existem neste projeto.";
   if (probe === "sem-rede") return "Sem rede para o Supabase.";
   const batches = pendingMirror();
   if (batches.length === 0) return "Nada pendente. O computador já está em dia com o que foi enviado.";

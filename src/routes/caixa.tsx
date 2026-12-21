@@ -8,7 +8,7 @@ import { useFinance, type LaunchPreset } from "@/lib/finance/store";
 
 export const Route = createFileRoute("/caixa")({ component: Caixa });
 
-type Flow = "all" | "in" | "out" | "retirada" | "transferencia" | "cash";
+type Flow = "all" | "in" | "out" | "retirada" | "transferencia" | "cash" | "nota";
 
 function Caixa() {
   const movements = useFinance((state) => state.movements);
@@ -33,6 +33,7 @@ function Caixa() {
       if (flow === "retirada" && item.nature !== "retirada") return false;
       if (flow === "transferencia" && item.nature !== "transferencia") return false;
       if (flow === "cash" && item.methodId !== "dinheiro") return false;
+      if (flow === "nota" && (item.direction !== "in" || item.nature === "transferencia" || item.nf === "emitida")) return false;
       if (account !== "all" && item.accountId !== account && item.counterAccountId !== account) return false;
       if (!needle) return true;
       return `${item.description} ${item.party}`.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().includes(needle) || labelOf(accounts, item.accountId).toLowerCase().includes(needle);
@@ -113,6 +114,7 @@ function Caixa() {
               ["retirada", "Retiradas"],
               ["transferencia", "Transferências"],
               ["cash", "Espécie"],
+              ["nota", "Sem nota"],
             ] as Array<[Flow, string]>
           ).map(([id, label]) => (
             <button key={id} type="button" onClick={() => setFlow(id)} className={"h-11 shrink-0 rounded-xl px-3 text-sm " + (flow === id ? "bg-mint text-white" : "text-fg")}>

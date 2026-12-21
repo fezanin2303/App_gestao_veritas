@@ -109,6 +109,21 @@ create table if not exists public.lancamentos (
   socio text not null default '',
   nf text not null default 'nao',
   recorrente text not null default '',
+  subcategoria text not null default '',
+  fornecedor text not null default '',
+  comprovante text not null default '',
+  updated_at timestamptz not null default now(),
+  device_id text,
+  sync_status text not null default 'pending',
+  deleted_at timestamptz,
+  primary key (user_id, codigo)
+);
+
+create table if not exists public.comprovantes (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  codigo text not null,
+  nome text not null default '',
+  conteudo text not null default '',
   updated_at timestamptz not null default now(),
   device_id text,
   sync_status text not null default 'pending',
@@ -173,8 +188,11 @@ do $$
 declare
   t text;
 begin
+  alter table public.lancamentos add column if not exists subcategoria text not null default '';
+  alter table public.lancamentos add column if not exists fornecedor text not null default '';
+  alter table public.lancamentos add column if not exists comprovante text not null default '';
   foreach t in array array[
-    'contas','categorias','cadastros','socios','regras','recorrentes','lancamentos',
+    'contas','categorias','cadastros','socios','regras','recorrentes','lancamentos','comprovantes',
     'estoque','estoque_mov','auditoria','configuracoes'
   ]
   loop

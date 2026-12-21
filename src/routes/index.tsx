@@ -82,7 +82,7 @@ function Home() {
         <article className="rounded-2xl border border-line bg-panel p-5 lg:col-span-2">
           <h2 className="text-lg font-semibold text-fg">Espécie sem nota</h2>
           <p className={"mt-4 text-3xl font-semibold tabular-nums " + (pendingSum > 0 ? "text-clay" : "text-fg")}>{money(pendingSum)}</p>
-          <p className="mt-2 text-sm text-muted">Dinheiro em espécie que ainda não foi declarado. O controle fica em Notas fiscais.</p>
+          <p className="mt-2 text-sm text-muted">Dinheiro em espécie que ainda não foi declarado. No caixa, filtre Sem nota e marque Emitida na linha.</p>
         </article>
       </section>
     </Shell>
