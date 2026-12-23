@@ -112,14 +112,29 @@ function snapshot(state: FinanceState) {
   retire("categorias", state.categories.map((item) => item.id));
   const catalogs = [
     ...state.services.map((item) => ({ ...item, grupo: "servico" })),
-    ...state.payers.map((item) => ({ ...item, grupo: "convenio" })),
-    ...state.methods.map((item) => ({ ...item, grupo: "forma" })),
     ...state.centers.map((item) => ({ ...item, grupo: "centro" })),
     ...state.suppliers.map((item) => ({ ...item, grupo: "fornecedor" })),
     ...state.subcategories.map((item) => ({ ...item, grupo: "subcategoria" })),
   ];
   for (const item of catalogs) put("cadastros", item.id, { codigo: item.id, grupo: item.grupo, valor: item.name });
   retire("cadastros", catalogs.map((item) => item.id));
+  for (const item of state.payers) {
+    put("convenios", item.id, { codigo: item.id, nome: item.name, conta: item.accountId, forma: item.methodId, prazo: item.receiveDays });
+  }
+  retire("convenios", state.payers.map((item) => item.id));
+  for (const item of state.methods) {
+    put("formas", item.id, {
+      codigo: item.id,
+      nome: item.name,
+      conta: item.accountId,
+      conciliacao: item.reconcileRate,
+      maquina: item.machineRate,
+      prazo: item.receiveDays,
+      antecipa: item.anticipation ? 1 : 0,
+      taxa_antecipa: item.anticipationRate,
+    });
+  }
+  retire("formas", state.methods.map((item) => item.id));
   for (const item of state.partners) put("socios", item.id, { codigo: item.id, nome: item.name, cota: item.share });
   retire("socios", state.partners.map((item) => item.id));
   for (const item of state.rules) put("regras", item.id, { codigo: item.id, servico: item.serviceId, convenio: item.payerId, forma: item.methodId, conta: item.accountId, valor: item.amount });
@@ -225,7 +240,7 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
   }
   put("configuracoes", "geracao", { chave: "geracao", valor: "vazio-1" });
   if (config("iniciado") !== "1") return null;
-  for (const table of ["contas", "categorias", "cadastros", "socios", "regras", "recorrentes", "lancamentos", "comprovantes", "estoque", "estoque_mov", "auditoria"]) absorb(table);
+  for (const table of ["contas", "categorias", "cadastros", "convenios", "formas", "socios", "regras", "recorrentes", "lancamentos", "comprovantes", "estoque", "estoque_mov", "auditoria"]) absorb(table);
   absorb("configuracoes", "chave");
   const catalogs = rows("select codigo, grupo, valor from cadastros where deleted_at is null");
   const named = (grupo: string) => catalogs.filter((item) => item.grupo === grupo).map((item) => ({ id: text(item.codigo), name: text(item.valor) }));
@@ -241,8 +256,29 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
       direction: text(item.direcao) === "in" ? "in" : "out",
     })),
     services: named("servico"),
-    payers: named("convenio"),
-    methods: named("forma"),
+    payers: (rows("select * from convenios where deleted_at is null").length
+      ? rows("select * from convenios where deleted_at is null")
+      : catalogs.filter((item) => item.grupo === "convenio")
+    ).map((item) => ({
+      id: text(item.codigo),
+      name: text(item.nome || item.valor),
+      accountId: text(item.conta),
+      methodId: text(item.forma),
+      receiveDays: Number(item.prazo) || 0,
+    })),
+    methods: (rows("select * from formas where deleted_at is null").length
+      ? rows("select * from formas where deleted_at is null")
+      : catalogs.filter((item) => item.grupo === "forma")
+    ).map((item) => ({
+      id: text(item.codigo),
+      name: text(item.nome || item.valor),
+      accountId: text(item.conta),
+      reconcileRate: Number(item.conciliacao) || 0,
+      machineRate: Number(item.maquina) || 0,
+      receiveDays: Number(item.prazo) || 0,
+      anticipation: Number(item.antecipa) === 1,
+      anticipationRate: Number(item.taxa_antecipa) || 0,
+    })),
     centers: named("centro"),
     suppliers: named("fornecedor"),
     subcategories: named("subcategoria"),
@@ -343,6 +379,8 @@ const MIRROR_TABLES: Array<[string, string]> = [
   ["contas", "codigo"],
   ["categorias", "codigo"],
   ["cadastros", "codigo"],
+  ["convenios", "codigo"],
+  ["formas", "codigo"],
   ["socios", "codigo"],
   ["regras", "codigo"],
   ["recorrentes", "codigo"],

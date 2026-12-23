@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Field, Select, fieldClass } from "@/components/launch";
-import { formatMoneyInput, newId, parseAmount, parseSigned, type Account, type Bill, type Category, type Direction, type Named, type Partner, type Rule, type StockItem } from "@/lib/finance/data";
+import { blankMethod, blankPayer, formatMoneyInput, newId, parseAmount, parseSigned, type Account, type Bill, type Category, type Direction, type Method, type Named, type Partner, type Payer, type Rule, type StockItem } from "@/lib/finance/data";
 import { useFinance, type EditorKind } from "@/lib/finance/store";
 
 const TITLES: Record<EditorKind, [string, string]> = {
@@ -68,6 +68,8 @@ function EditorBody({ kind, id, armed, arm }: { kind: EditorKind; id: string | n
   if (kind === "bill") return <BillForm id={id} armed={armed} arm={arm} />;
   if (kind === "partner") return <PartnerForm id={id} armed={armed} arm={arm} />;
   if (kind === "item") return <ItemForm id={id} armed={armed} arm={arm} />;
+  if (kind === "method") return <MethodForm id={id} armed={armed} arm={arm} />;
+  if (kind === "payer") return <PayerForm id={id} armed={armed} arm={arm} />;
   return <NamedForm bucket={kind} id={id} armed={armed} arm={arm} />;
 }
 
@@ -216,19 +218,180 @@ function CategoryForm({ id, armed, arm }: { id: string | null; armed: boolean; a
   );
 }
 
-function NamedForm({ bucket, id, armed, arm }: { bucket: "service" | "payer" | "method" | "center" | "supplier" | "subcategory"; id: string | null; armed: boolean; arm: () => void }) {
-  const key =
-    bucket === "service"
-      ? "services"
-      : bucket === "payer"
-        ? "payers"
-        : bucket === "method"
-          ? "methods"
-          : bucket === "supplier"
-            ? "suppliers"
-            : bucket === "subcategory"
-              ? "subcategories"
-              : "centers";
+function rateOf(raw: string): number | null {
+  if (!raw.trim()) return 0;
+  const value = parseSigned(raw);
+  if (value == null || value < 0) return null;
+  return value;
+}
+
+function MethodForm({ id, armed, arm }: { id: string | null; armed: boolean; arm: () => void }) {
+  const methods = useFinance((state) => state.methods);
+  const accounts = useFinance((state) => state.accounts);
+  const current = methods.find((item) => item.id === id);
+  const saveMethod = useFinance((state) => state.saveMethod);
+  const removeMethod = useFinance((state) => state.removeMethod);
+  const closeEditor = useFinance((state) => state.closeEditor);
+  const [name, setName] = useState(current?.name ?? "");
+  const [accountId, setAccountId] = useState(current?.accountId ?? accounts[0]?.id ?? "");
+  const [machine, setMachine] = useState(current ? String(current.machineRate).replace(".", ",") : "0");
+  const [reconcile, setReconcile] = useState(current ? String(current.reconcileRate).replace(".", ",") : "0");
+  const [days, setDays] = useState(String(current?.receiveDays ?? 0));
+  const [anticipation, setAnticipation] = useState(current?.anticipation ?? false);
+  const [anticipationRate, setAnticipationRate] = useState(current ? String(current.anticipationRate).replace(".", ",") : "0");
+  return (
+    <Form
+      onSave={() => {
+        if (!name.trim()) {
+          toast.error("Informe o nome da forma.");
+          return;
+        }
+        const machineRate = rateOf(machine);
+        const reconcileRate = rateOf(reconcile);
+        const fee = rateOf(anticipationRate);
+        const receiveDays = Number(days);
+        if (machineRate == null || reconcileRate == null || fee == null || !Number.isInteger(receiveDays) || receiveDays < 0) {
+          toast.error("Taxas e prazo precisam ser números válidos.");
+          return;
+        }
+        const method: Method = blankMethod({
+          id: current?.id ?? newId("forma"),
+          name: name.trim(),
+          accountId,
+          machineRate,
+          reconcileRate,
+          receiveDays,
+          anticipation,
+          anticipationRate: fee,
+        });
+        saveMethod(method);
+        toast.success("Forma salva.");
+        closeEditor();
+      }}
+      canDelete={Boolean(current)}
+      armed={armed}
+      arm={arm}
+      onDelete={() => failOrClose(removeMethod(current?.id ?? ""), closeEditor)}
+    >
+      <Field label="Nome">
+        <input className={fieldClass} value={name} onChange={(event) => setName(event.target.value)} placeholder="Débito" required />
+      </Field>
+      <Field label="Conta que recebe">
+        <Select value={accountId} onChange={setAccountId} options={accounts} />
+      </Field>
+      <Field label="Taxa da máquina (%)">
+        <input className={fieldClass} inputMode="decimal" value={machine} onChange={(event) => setMachine(event.target.value)} />
+      </Field>
+      <Field label="Taxa de conciliação (%)">
+        <input className={fieldClass} inputMode="decimal" value={reconcile} onChange={(event) => setReconcile(event.target.value)} />
+      </Field>
+      <Field label="Prazo para cair na conta (dias)">
+        <input className={fieldClass} inputMode="numeric" value={days} onChange={(event) => setDays(event.target.value)} />
+      </Field>
+      <label className="flex items-center gap-2 text-sm text-fg">
+        <input type="checkbox" checked={anticipation} onChange={(event) => setAnticipation(event.target.checked)} />
+        Antecipa o recebível
+      </label>
+      {anticipation ? (
+        <Field label="Taxa de antecipação (%)">
+          <input className={fieldClass} inputMode="decimal" value={anticipationRate} onChange={(event) => setAnticipationRate(event.target.value)} />
+        </Field>
+      ) : null}
+    </Form>
+  );
+}
+
+function PayerForm({ id, armed, arm }: { id: string | null; armed: boolean; arm: () => void }) {
+  const payers = useFinance((state) => state.payers);
+  const services = useFinance((state) => state.services);
+  const methods = useFinance((state) => state.methods);
+  const accounts = useFinance((state) => state.accounts);
+  const rules = useFinance((state) => state.rules);
+  const current = payers.find((item) => item.id === id);
+  const savePlan = useFinance((state) => state.savePlan);
+  const removePayer = useFinance((state) => state.removePayer);
+  const closeEditor = useFinance((state) => state.closeEditor);
+  const [name, setName] = useState(current?.name ?? "");
+  const [accountId, setAccountId] = useState(current?.accountId ?? accounts[0]?.id ?? "");
+  const [methodId, setMethodId] = useState(current?.methodId ?? methods[0]?.id ?? "");
+  const [days, setDays] = useState(String(current?.receiveDays ?? 0));
+  const [prices, setPrices] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    for (const service of services) {
+      const found = rules.find((item) => item.payerId === current?.id && item.serviceId === service.id);
+      initial[service.id] = found ? formatMoneyInput(found.amount) : "";
+    }
+    return initial;
+  });
+  return (
+    <Form
+      onSave={() => {
+        if (!name.trim()) {
+          toast.error("Informe o nome do plano.");
+          return;
+        }
+        const receiveDays = Number(days);
+        if (!Number.isInteger(receiveDays) || receiveDays < 0) {
+          toast.error("Informe o prazo em dias.");
+          return;
+        }
+        const payer: Payer = blankPayer({ id: current?.id ?? newId("conv"), name: name.trim(), accountId, methodId, receiveDays });
+        const parsed: Array<{ serviceId: string; amount: number }> = [];
+        for (const service of services) {
+          const raw = prices[service.id]?.trim() ?? "";
+          if (!raw) continue;
+          const amount = parseAmount(raw);
+          if (amount == null) {
+            toast.error(`Valor inválido em ${service.name}.`);
+            return;
+          }
+          parsed.push({ serviceId: service.id, amount });
+        }
+        savePlan(payer, parsed);
+        toast.success("Plano salvo. Conta, forma e preços valem para todos os serviços.");
+        closeEditor();
+      }}
+      canDelete={Boolean(current)}
+      armed={armed}
+      arm={arm}
+      onDelete={() => failOrClose(removePayer(current?.id ?? ""), closeEditor)}
+    >
+      <Field label="Plano">
+        <input className={fieldClass} value={name} onChange={(event) => setName(event.target.value)} placeholder="Unimed" required />
+      </Field>
+      <Field label="Conta que recebe">
+        <Select value={accountId} onChange={setAccountId} options={accounts} />
+      </Field>
+      <Field label="Forma de pagamento">
+        <Select value={methodId} onChange={setMethodId} options={methods} />
+      </Field>
+      <Field label="Prazo de recebimento (dias)">
+        <input className={fieldClass} inputMode="numeric" value={days} onChange={(event) => setDays(event.target.value)} />
+      </Field>
+      <div>
+        <p className="mb-2 text-xs text-muted">Preço de cada serviço neste plano. Conta e forma não se repetem.</p>
+        <div className="space-y-2">
+          {services.length === 0 ? <p className="text-sm text-muted">Cadastre os serviços antes dos preços.</p> : null}
+          {services.map((service) => (
+            <label key={service.id} className="grid grid-cols-[1fr_8rem] items-center gap-2 text-sm">
+              <span className="text-fg">{service.name}</span>
+              <input
+                className={fieldClass}
+                inputMode="decimal"
+                placeholder="0,00"
+                value={prices[service.id] ?? ""}
+                onChange={(event) => setPrices((currentPrices) => ({ ...currentPrices, [service.id]: event.target.value }))}
+              />
+            </label>
+          ))}
+        </div>
+      </div>
+    </Form>
+  );
+}
+
+function NamedForm({ bucket, id, armed, arm }: { bucket: "service" | "center" | "supplier" | "subcategory"; id: string | null; armed: boolean; arm: () => void }) {
+  const key = bucket === "service" ? "services" : bucket === "supplier" ? "suppliers" : bucket === "subcategory" ? "subcategories" : "centers";
   const current = useFinance((state) => state[key].find((item) => item.id === id));
   const saveNamed = useFinance((state) => state.saveNamed);
   const removeNamed = useFinance((state) => state.removeNamed);

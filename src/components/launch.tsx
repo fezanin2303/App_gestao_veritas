@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { TODAY, accountBalance, categoryForService, formatMoneyInput, labelOf, matchRule, parseAmount, type Movement, type NfStatus } from "@/lib/finance/data";
+import { TODAY, accountBalance, categoryForService, formatMoneyInput, labelOf, methodFee, methodNet, money, parseAmount, type Movement, type NfStatus } from "@/lib/finance/data";
 import { useFinance, type LaunchMode, type LaunchPreset } from "@/lib/finance/store";
 
 type Draft = LaunchPreset;
@@ -100,7 +100,7 @@ export function LaunchDialog() {
       return;
     }
     const seeded = composer.preset ? { ...base, ...composer.preset } : { ...base, serviceId: state.services[0]?.id ?? "", payerId: state.payers[0]?.id ?? "" };
-    setDraft(seeded.mode === "in" ? applyRule(seeded, state) : seeded);
+    setDraft(seeded.mode === "in" ? applyRule(seeded, state, true) : seeded);
   }, [composer.open, composer.editId, composer.preset]);
 
   useEffect(() => {
@@ -119,7 +119,9 @@ export function LaunchDialog() {
 
   if (!composer.open) return null;
 
-  const rule = draft.mode === "in" ? matchRule(rules, draft.serviceId, draft.payerId, draft.methodId) : null;
+  const rule = draft.mode === "in" ? rules.find((item) => item.serviceId === draft.serviceId && item.payerId === draft.payerId) ?? null : null;
+  const chosenMethod = methods.find((item) => item.id === draft.methodId) ?? null;
+  const chosenPlan = payers.find((item) => item.id === draft.payerId) ?? null;
   const amount = parseAmount(draft.amount);
   const balance = accountBalance(draft.accountId, movements, accounts);
   const signed = draft.mode === "in" ? 1 : -1;
@@ -166,7 +168,7 @@ export function LaunchDialog() {
         next.serviceId = services[0]?.id ?? "";
         next.payerId = next.payerId || payers[0]?.id || "";
       }
-      return reapply && next.mode === "in" ? applyRule(next, useFinance.getState()) : next;
+      return reapply && next.mode === "in" ? applyRule(next, useFinance.getState(), "payerId" in partial || "serviceId" in partial) : next;
     });
   }
 
@@ -299,7 +301,14 @@ export function LaunchDialog() {
           )}
           {draft.mode === "in" ? (
             <p className="rounded-xl bg-panel-2 px-3 py-3 text-sm text-fg">
-              {rule ? `Regra: ${labelOf(payers, draft.payerId)} cai em ${labelOf(accounts, rule.accountId)}.` : "Sem regra para esta combinação. Informe valor e conta."}
+              {chosenPlan
+                ? `${chosenPlan.name} cai em ${labelOf(accounts, chosenPlan.accountId || chosenMethod?.accountId || "")}${chosenPlan.receiveDays ? ` em ${chosenPlan.receiveDays} dias` : ""}.`
+                : rule
+                  ? `Cai em ${labelOf(accounts, rule.accountId)}.`
+                  : "Sem preço neste plano. Informe valor e conta."}
+              {chosenMethod && methodFee(chosenMethod) > 0 && amount != null
+                ? ` Taxas ${String(methodFee(chosenMethod)).replace(".", ",")}%. Líquido ${money(methodNet(amount, chosenMethod))}.`
+                : ""}
             </p>
           ) : null}
           <div className="grid grid-cols-2 gap-3">
@@ -418,18 +427,27 @@ function applyRule(
     rules: ReturnType<typeof useFinance.getState>["rules"];
     services: ReturnType<typeof useFinance.getState>["services"];
     payers: ReturnType<typeof useFinance.getState>["payers"];
+    methods: ReturnType<typeof useFinance.getState>["methods"];
     categories: ReturnType<typeof useFinance.getState>["categories"];
   },
+  fromPlan: boolean,
 ): Draft {
-  const rule = matchRule(state.rules, draft.serviceId, draft.payerId, draft.methodId);
-  if (!rule) return draft;
+  const payer = state.payers.find((item) => item.id === draft.payerId);
+  const methodId = fromPlan && payer?.methodId ? payer.methodId : draft.methodId;
+  const method = state.methods.find((item) => item.id === methodId);
+  const accountId = fromPlan ? payer?.accountId || method?.accountId || draft.accountId : method?.accountId || payer?.accountId || draft.accountId;
+  const price =
+    state.rules.find((item) => item.serviceId === draft.serviceId && item.payerId === draft.payerId && item.methodId === methodId) ??
+    state.rules.find((item) => item.serviceId === draft.serviceId && item.payerId === draft.payerId);
+  const next = { ...draft, methodId, accountId };
+  if (!price) return next;
   return {
-    ...draft,
-    amount: formatMoneyInput(rule.amount),
-    accountId: rule.accountId,
+    ...next,
+    amount: formatMoneyInput(price.amount),
+    accountId: accountId || price.accountId,
     categoryId: categoryForService(draft.serviceId, state.categories),
     description: `${labelOf(state.services, draft.serviceId)} · ${labelOf(state.payers, draft.payerId)}`,
-    nf: draft.methodId === "dinheiro" ? "pendente" : "emitida",
+    nf: methodId === "dinheiro" ? "pendente" : "emitida",
   };
 }
 

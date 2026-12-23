@@ -33,6 +33,33 @@ create table if not exists cadastros (
   deleted_at text
 );
 
+create table if not exists convenios (
+  codigo text primary key,
+  nome text not null,
+  conta text not null default '',
+  forma text not null default '',
+  prazo integer not null default 0,
+  updated_at text,
+  device_id text,
+  sync_status text not null default 'pending',
+  deleted_at text
+);
+
+create table if not exists formas (
+  codigo text primary key,
+  nome text not null,
+  conta text not null default '',
+  conciliacao real not null default 0,
+  maquina real not null default 0,
+  prazo integer not null default 0,
+  antecipa integer not null default 0,
+  taxa_antecipa real not null default 0,
+  updated_at text,
+  device_id text,
+  sync_status text not null default 'pending',
+  deleted_at text
+);
+
 create table if not exists socios (
   codigo text primary key,
   nome text not null,

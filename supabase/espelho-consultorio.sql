@@ -43,6 +43,37 @@ create table if not exists public.cadastros (
   primary key (user_id, codigo)
 );
 
+create table if not exists public.convenios (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  codigo text not null,
+  nome text not null,
+  conta text not null default '',
+  forma text not null default '',
+  prazo integer not null default 0,
+  updated_at timestamptz not null default now(),
+  device_id text,
+  sync_status text not null default 'pending',
+  deleted_at timestamptz,
+  primary key (user_id, codigo)
+);
+
+create table if not exists public.formas (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  codigo text not null,
+  nome text not null,
+  conta text not null default '',
+  conciliacao double precision not null default 0,
+  maquina double precision not null default 0,
+  prazo integer not null default 0,
+  antecipa integer not null default 0,
+  taxa_antecipa double precision not null default 0,
+  updated_at timestamptz not null default now(),
+  device_id text,
+  sync_status text not null default 'pending',
+  deleted_at timestamptz,
+  primary key (user_id, codigo)
+);
+
 create table if not exists public.socios (
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   codigo text not null,
@@ -192,7 +223,7 @@ begin
   alter table public.lancamentos add column if not exists fornecedor text not null default '';
   alter table public.lancamentos add column if not exists comprovante text not null default '';
   foreach t in array array[
-    'contas','categorias','cadastros','socios','regras','recorrentes','lancamentos','comprovantes',
+    'contas','categorias','cadastros','convenios','formas','socios','regras','recorrentes','lancamentos','comprovantes',
     'estoque','estoque_mov','auditoria','configuracoes'
   ]
   loop

@@ -6,7 +6,7 @@ import { APP_VERSION, versionBehind, type ReleaseManifest } from "@/lib/finance/
 import { baixarCopia, instalarAtualizacao } from "@/lib/finance/atualizar";
 import { CLINIC_DB_NAME } from "@/lib/clinic/db";
 import { CLOUD, loadSession, mirrorCloud, probeCloud, signInCloud, signOutCloud, type CloudProbe } from "@/lib/clinic/nuvem";
-import { ROLE_LABEL, canExport, money, type Role } from "@/lib/finance/data";
+import { ROLE_LABEL, canExport, labelOf, money, type Role } from "@/lib/finance/data";
 import { useFinance, type BackupPayload, type EditorKind } from "@/lib/finance/store";
 
 export const Route = createFileRoute("/ajustes")({ component: Ajustes });
@@ -18,6 +18,8 @@ function Ajustes() {
   const accounts = useFinance((state) => state.accounts);
   const categories = useFinance((state) => state.categories);
   const methods = useFinance((state) => state.methods);
+  const payers = useFinance((state) => state.payers);
+  const rules = useFinance((state) => state.rules);
   const centers = useFinance((state) => state.centers);
   const suppliers = useFinance((state) => state.suppliers);
   const subcategories = useFinance((state) => state.subcategories);
@@ -63,7 +65,37 @@ function Ajustes() {
           {tab === "contas" ? <Rows title="Contas" onNew={() => openEditor({ kind: "account", id: null })} rows={accounts.map((item) => ({ id: item.id, kind: "account" as EditorKind, cells: [item.name, item.detail, money(item.opening)] }))} heads={["Conta", "Detalhe", "Saldo inicial"]} /> : null}
           {tab === "categorias" ? <Rows title="Categorias" onNew={() => openEditor({ kind: "category", id: null })} rows={categories.map((item) => ({ id: item.id, kind: "category" as EditorKind, cells: [item.group, item.name, item.direction === "in" ? "Entrada" : "Saída"] }))} heads={["Grupo", "Nome", "Direção"]} /> : null}
           {tab === "socios" ? <Rows title="Sócios" onNew={() => openEditor({ kind: "partner", id: null })} rows={partners.map((item) => ({ id: item.id, kind: "partner" as EditorKind, cells: [item.name, `${item.share}%`] }))} heads={["Nome", "Cota"]} /> : null}
-          {tab === "formas" ? <Rows title="Formas de pagamento" onNew={() => openEditor({ kind: "method", id: null })} rows={methods.map((item) => ({ id: item.id, kind: "method" as EditorKind, cells: [item.name] }))} heads={["Forma"]} /> : null}
+          {tab === "formas" ? (
+            <Rows
+              title="Formas de pagamento"
+              onNew={() => openEditor({ kind: "method", id: null })}
+              rows={methods.map((item) => ({
+                id: item.id,
+                kind: "method" as EditorKind,
+                cells: [
+                  item.name,
+                  labelOf(accounts, item.accountId),
+                  `${item.machineRate}%`,
+                  `${item.reconcileRate}%`,
+                  `${item.receiveDays} dias`,
+                  item.anticipation ? `${item.anticipationRate}%` : "Não",
+                ],
+              }))}
+              heads={["Forma", "Conta", "Máquina", "Conciliação", "Prazo", "Antecipa"]}
+            />
+          ) : null}
+          {tab === "convenios" ? (
+            <Rows
+              title="Planos de saúde"
+              onNew={() => openEditor({ kind: "payer", id: null })}
+              rows={payers.map((item) => ({
+                id: item.id,
+                kind: "payer" as EditorKind,
+                cells: [item.name, labelOf(accounts, item.accountId), labelOf(methods, item.methodId), `${item.receiveDays} dias`, `${rules.filter((rule) => rule.payerId === item.id).length} serviços`],
+              }))}
+              heads={["Plano", "Conta", "Forma", "Prazo", "Preços"]}
+            />
+          ) : null}
           {tab === "centros" ? <Rows title="Centros de custo" onNew={() => openEditor({ kind: "center", id: null })} rows={centers.map((item) => ({ id: item.id, kind: "center" as EditorKind, cells: [item.name] }))} heads={["Centro"]} /> : null}
           {tab === "subcategorias" ? <Rows title="Subcategorias" onNew={() => openEditor({ kind: "subcategory", id: null })} rows={subcategories.map((item) => ({ id: item.id, kind: "subcategory" as EditorKind, cells: [item.name] }))} heads={["Subcategoria"]} /> : null}
           {tab === "fornecedores" ? <Rows title="Fornecedores" onNew={() => openEditor({ kind: "supplier", id: null })} rows={suppliers.map((item) => ({ id: item.id, kind: "supplier" as EditorKind, cells: [item.name] }))} heads={["Fornecedor"]} /> : null}
@@ -265,7 +297,7 @@ function CloudCard() {
   );
 }
 
-type Tab = "contas" | "categorias" | "subcategorias" | "fornecedores" | "socios" | "formas" | "centros" | "recorrentes" | "sistema";
+type Tab = "contas" | "categorias" | "subcategorias" | "fornecedores" | "socios" | "formas" | "convenios" | "centros" | "recorrentes" | "sistema";
 
 const TABS: Array<{ id: Tab; label: string }> = [
   { id: "contas", label: "Contas" },
@@ -274,6 +306,7 @@ const TABS: Array<{ id: Tab; label: string }> = [
   { id: "fornecedores", label: "Fornecedores" },
   { id: "socios", label: "Sócios" },
   { id: "formas", label: "Formas" },
+  { id: "convenios", label: "Planos" },
   { id: "centros", label: "Centros" },
   { id: "recorrentes", label: "Recorrentes" },
   { id: "sistema", label: "Sistema" },

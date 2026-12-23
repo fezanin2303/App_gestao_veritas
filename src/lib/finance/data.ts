@@ -10,6 +10,48 @@ export type Period = "mes" | "anterior" | "tri" | "tudo";
 export type Account = { id: string; name: string; detail: string; opening: number };
 export type Category = { id: string; name: string; group: string; direction: Direction };
 export type Named = { id: string; name: string };
+export type Method = {
+  id: string;
+  name: string;
+  accountId: string;
+  reconcileRate: number;
+  machineRate: number;
+  receiveDays: number;
+  anticipation: boolean;
+  anticipationRate: number;
+};
+
+export function blankMethod(partial: Partial<Method> & Pick<Method, "id" | "name">): Method {
+  return {
+    accountId: "",
+    reconcileRate: 0,
+    machineRate: 0,
+    receiveDays: 0,
+    anticipation: false,
+    anticipationRate: 0,
+    ...partial,
+  };
+}
+
+export function methodFee(method: Method): number {
+  return method.machineRate + method.reconcileRate + (method.anticipation ? method.anticipationRate : 0);
+}
+
+export function methodNet(amount: number, method: Method): number {
+  return Math.round(amount * (1 - methodFee(method) / 100) * 100) / 100;
+}
+
+export type Payer = {
+  id: string;
+  name: string;
+  accountId: string;
+  methodId: string;
+  receiveDays: number;
+};
+
+export function blankPayer(partial: Partial<Payer> & Pick<Payer, "id" | "name">): Payer {
+  return { accountId: "", methodId: "", receiveDays: 0, ...partial };
+}
 export type Partner = { id: string; name: string; share: number };
 export type Rule = {
   id: string;
@@ -90,8 +132,8 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const seedAccounts: Account[] = [];
 export const seedCategories: Category[] = [];
 export const seedServices: Named[] = [];
-export const seedPayers: Named[] = [];
-export const seedMethods: Named[] = [];
+export const seedPayers: Payer[] = [];
+export const seedMethods: Method[] = [];
 export const seedCenters: Named[] = [];
 export const seedPartners: Partner[] = [];
 export const seedRules: Rule[] = [];

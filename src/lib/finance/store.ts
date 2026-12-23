@@ -1,6 +1,8 @@
 import { create } from "zustand";
-import type { Account, AuditEvent, Bill, Category, Movement, Named, Partner, Period, Role, Rule, StockItem, StockMove } from "@/lib/finance/data";
+import type { Account, AuditEvent, Bill, Category, Method, Movement, Named, Partner, Payer, Period, Role, Rule, StockItem, StockMove } from "@/lib/finance/data";
 import {
+  blankMethod,
+  blankPayer,
   newId,
   seedAccounts,
   seedAudit,
@@ -52,8 +54,8 @@ export type FinanceState = {
   accounts: Account[];
   categories: Category[];
   services: Named[];
-  payers: Named[];
-  methods: Named[];
+  payers: Payer[];
+  methods: Method[];
   centers: Named[];
   suppliers: Named[];
   subcategories: Named[];
@@ -82,8 +84,12 @@ export type FinanceState = {
   removeAccount: (id: string) => string | null;
   saveCategory: (category: Category) => void;
   removeCategory: (id: string) => string | null;
-  saveNamed: (bucket: "services" | "payers" | "methods" | "centers" | "suppliers" | "subcategories", item: Named) => void;
-  removeNamed: (bucket: "services" | "payers" | "methods" | "centers" | "suppliers" | "subcategories", id: string) => string | null;
+  saveNamed: (bucket: "services" | "centers" | "suppliers" | "subcategories", item: Named) => void;
+  removeNamed: (bucket: "services" | "centers" | "suppliers" | "subcategories", id: string) => string | null;
+  saveMethod: (method: Method) => void;
+  removeMethod: (id: string) => string | null;
+  savePlan: (payer: Payer, prices: Array<{ serviceId: string; amount: number }>) => void;
+  removePayer: (id: string) => string | null;
   savePartner: (partner: Partner) => void;
   removePartner: (id: string) => string | null;
   saveRule: (rule: Rule) => void;
@@ -101,8 +107,8 @@ export type BackupPayload = {
   accounts: Account[];
   categories: Category[];
   services: Named[];
-  payers: Named[];
-  methods: Named[];
+  payers: Payer[];
+  methods: Method[];
   centers: Named[];
   suppliers: Named[];
   subcategories: Named[];
@@ -202,13 +208,47 @@ export const useFinance = create<FinanceState>()((set, get) => ({
         const list = state[bucket];
         const used =
           (bucket === "services" && (state.movements.some((item) => item.serviceId === id) || state.rules.some((item) => item.serviceId === id))) ||
-          (bucket === "payers" && (state.movements.some((item) => item.payerId === id) || state.rules.some((item) => item.payerId === id))) ||
-          (bucket === "methods" && (state.movements.some((item) => item.methodId === id) || state.rules.some((item) => item.methodId === id) || state.bills.some((item) => item.methodId === id))) ||
           (bucket === "centers" && (state.movements.some((item) => item.centerId === id) || state.bills.some((item) => item.centerId === id))) ||
           (bucket === "suppliers" && state.movements.some((item) => item.supplierId === id)) ||
           (bucket === "subcategories" && state.movements.some((item) => item.subcategoryId === id));
         if (used) return "Este item está em uso. Renomeie, ou troque os lançamentos antes de excluir.";
         set({ [bucket]: list.filter((item) => item.id !== id), editor: null });
+        return null;
+      },
+      saveMethod: (method) => set((state) => ({ methods: upsert(state.methods, method) })),
+      removeMethod: (id) => {
+        const state = get();
+        if (state.movements.some((item) => item.methodId === id) || state.rules.some((item) => item.methodId === id) || state.bills.some((item) => item.methodId === id) || state.payers.some((item) => item.methodId === id)) {
+          return "Esta forma está em uso. Renomeie, ou troque os lançamentos antes de excluir.";
+        }
+        set({ methods: state.methods.filter((item) => item.id !== id), editor: null });
+        return null;
+      },
+      savePlan: (payer, prices) =>
+        set((state) => {
+          const next = prices
+            .filter((item) => item.amount > 0)
+            .map((item) => ({
+              id: `regra-${payer.id}-${item.serviceId}`,
+              serviceId: item.serviceId,
+              payerId: payer.id,
+              methodId: payer.methodId,
+              accountId: payer.accountId,
+              amount: item.amount,
+            }));
+          return {
+            payers: upsert(state.payers, payer),
+            rules: [...state.rules.filter((item) => item.payerId !== payer.id), ...next],
+          };
+        }),
+      removePayer: (id) => {
+        const state = get();
+        if (state.movements.some((item) => item.payerId === id)) return "Este plano está em lançamentos. Renomeie, ou troque os lançamentos antes.";
+        set({
+          payers: state.payers.filter((item) => item.id !== id),
+          rules: state.rules.filter((item) => item.payerId !== id),
+          editor: null,
+        });
         return null;
       },
       savePartner: (partner) => set((state) => ({ partners: upsert(state.partners, partner) })),
@@ -283,8 +323,8 @@ export const useFinance = create<FinanceState>()((set, get) => ({
           accounts: payload.accounts,
           categories: payload.categories ?? [],
           services: payload.services ?? [],
-          payers: payload.payers ?? [],
-          methods: payload.methods ?? [],
+          payers: (payload.payers ?? []).map((item) => blankPayer(item)),
+          methods: (payload.methods ?? []).map((item) => blankMethod(item)),
           centers: payload.centers ?? [],
           suppliers: payload.suppliers ?? [],
           subcategories: payload.subcategories ?? [],

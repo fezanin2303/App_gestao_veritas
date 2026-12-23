@@ -15,35 +15,20 @@ function Servicos() {
   const rules = useFinance((state) => state.rules);
   const saveRule = useFinance((state) => state.saveRule);
   const removeRule = useFinance((state) => state.removeRule);
-  const saveNamed = useFinance((state) => state.saveNamed);
+  const openEditor = useFinance((state) => state.openEditor);
   const openLaunch = useFinance((state) => state.openLaunch);
-
-  function addRule() {
-    if (!services[0] || !payers[0] || !methods[0] || !accounts[0]) {
-      toast.error("Cadastre um serviço, um convênio, uma forma e uma conta antes.");
-      return;
-    }
-    saveRule({
-      id: newId("regra"),
-      serviceId: services[0].id,
-      payerId: payers[0].id,
-      methodId: methods[0].id,
-      accountId: accounts[0].id,
-      amount: 0,
-    });
-  }
 
   return (
     <Shell>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-sm text-muted">O valor da consulta muda com o convênio e a forma. Unimed cai numa conta. Particular em outra, ou em espécie. Edite a linha. O lançamento usa essa regra.</p>
-        <button type="button" onClick={addRule} className="h-11 rounded-xl bg-mint px-4 text-sm font-semibold text-white">
-          Nova regra
+        <p className="max-w-xl text-sm text-muted">O plano guarda a conta, a forma e o preço de cada serviço. Não repita isso em toda consulta.</p>
+        <button type="button" onClick={() => openEditor({ kind: "payer", id: null })} className="h-11 rounded-xl bg-mint px-4 text-sm font-semibold text-white">
+          Novo plano
         </button>
       </div>
       <div className="mb-4 grid gap-3 lg:grid-cols-2">
-        <NameList title="Serviços" bucket="services" items={services} />
-        <NameList title="Convênios" bucket="payers" items={payers} />
+        <NameList title="Serviços" items={services} />
+        <PlanList />
       </div>
       <div className="overflow-x-auto rounded-2xl border border-line">
         <table className="w-full min-w-[760px] text-sm">
@@ -109,7 +94,7 @@ function Servicos() {
   );
 }
 
-function NameList({ title, bucket, items }: { title: string; bucket: "services" | "payers"; items: Named[] }) {
+function NameList({ title, items }: { title: string; items: Named[] }) {
   const saveNamed = useFinance((state) => state.saveNamed);
   const removeNamed = useFinance((state) => state.removeNamed);
   const [name, setName] = useState("");
@@ -125,14 +110,14 @@ function NameList({ title, bucket, items }: { title: string; bucket: "services" 
               defaultValue={item.name}
               onBlur={(event) => {
                 const next = event.target.value.trim();
-                if (next && next !== item.name) saveNamed(bucket, { id: item.id, name: next });
+                if (next && next !== item.name) saveNamed("services", { id: item.id, name: next });
               }}
             />
             <button
               type="button"
               className="h-10 px-2 text-sm text-muted"
               onClick={() => {
-                const error = removeNamed(bucket, item.id);
+                const error = removeNamed("services", item.id);
                 if (error) toast.error(error);
               }}
             >
@@ -146,15 +131,46 @@ function NameList({ title, bucket, items }: { title: string; bucket: "services" 
         onSubmit={(event) => {
           event.preventDefault();
           if (!name.trim()) return;
-          saveNamed(bucket, { id: newId(bucket === "services" ? "srv" : "conv"), name: name.trim() });
+          saveNamed("services", { id: newId("srv"), name: name.trim() });
           setName("");
         }}
       >
-        <input value={name} onChange={(event) => setName(event.target.value)} placeholder={bucket === "services" ? "Novo serviço" : "Novo convênio"} className="h-10 flex-1 rounded-xl border border-line bg-white px-3 text-sm" />
+        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Novo serviço" className="h-10 flex-1 rounded-xl border border-line bg-white px-3 text-sm" />
         <button type="submit" className="h-10 rounded-xl bg-fg px-3 text-sm font-semibold text-white">
           Criar
         </button>
       </form>
+    </section>
+  );
+}
+
+function PlanList() {
+  const payers = useFinance((state) => state.payers);
+  const openEditor = useFinance((state) => state.openEditor);
+  const removePayer = useFinance((state) => state.removePayer);
+  return (
+    <section className="rounded-2xl border border-line bg-panel p-4">
+      <h2 className="text-sm font-semibold text-fg">Planos</h2>
+      <ul className="mt-3 divide-y divide-line">
+        {payers.length === 0 ? <li className="py-2 text-sm text-muted">Nenhum. O plano leva conta, forma e a tabela de preços.</li> : null}
+        {payers.map((item) => (
+          <li key={item.id} className="flex items-center gap-2 py-2">
+            <button type="button" onClick={() => openEditor({ kind: "payer", id: item.id })} className="h-10 flex-1 rounded-xl px-3 text-left text-sm text-fg">
+              {item.name}
+            </button>
+            <button
+              type="button"
+              className="h-10 px-2 text-sm text-muted"
+              onClick={() => {
+                const error = removePayer(item.id);
+                if (error) toast.error(error);
+              }}
+            >
+              Excluir
+            </button>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
