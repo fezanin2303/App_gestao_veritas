@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { TODAY, accountBalance, categoryForService, formatMoneyInput, labelOf, methodFee, methodNet, money, parseAmount, type Movement, type NfStatus } from "@/lib/finance/data";
+import { TODAY, accountBalance, categoryForService, formatMoneyInput, labelOf, methodFee, methodNet, money, parseAmount, settlementOf, type Movement, type NfStatus } from "@/lib/finance/data";
 import { useFinance, type LaunchMode, type LaunchPreset } from "@/lib/finance/store";
 
 type Draft = LaunchPreset;
@@ -216,6 +216,9 @@ export function LaunchDialog() {
       receiptName: file?.name || draft.receiptName,
       nf: draft.mode === "in" ? draft.nf : "nao",
       billId: draft.billId,
+      ...(draft.mode === "in"
+        ? settlementOf(parsed, methods.find((item) => item.id === (draft.methodId)), draft.at, movements.find((item) => item.id === composer.editId)?.settledAt ?? "")
+        : { fee: 0, settleAt: "", settledAt: "" }),
     };
     saveMovement(movement);
     if (file) {

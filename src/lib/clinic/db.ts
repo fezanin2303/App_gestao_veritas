@@ -177,6 +177,9 @@ function snapshot(state: FinanceState) {
       subcategoria: item.subcategoryId,
       fornecedor: item.supplierId,
       comprovante: item.receiptName,
+      taxa: item.fee || 0,
+      previsao: item.settleAt || "",
+      recebido: item.settledAt || "",
     });
   }
   retire("lancamentos", state.movements.map((item) => item.id));
@@ -225,6 +228,9 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
     ["subcategoria", "text not null default ''"],
     ["fornecedor", "text not null default ''"],
     ["comprovante", "text not null default ''"],
+    ["taxa", "real not null default 0"],
+    ["previsao", "text not null default ''"],
+    ["recebido", "text not null default ''"],
   ] as const) {
     const names = rows("pragma table_info(lancamentos)").map((row) => text(row.name));
     if (!names.includes(column)) database.run(`alter table lancamentos add column ${column} ${definition}`);
@@ -325,6 +331,9 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
       subcategoryId: text(item.subcategoria),
       supplierId: text(item.fornecedor),
       receiptName: text(item.comprovante),
+      fee: Number(item.taxa) || 0,
+      settleAt: text(item.previsao),
+      settledAt: text(item.recebido) || (text(item.previsao) ? "" : text(item.data)),
     })),
     receipts: Object.fromEntries(rows("select codigo, conteudo from comprovantes where deleted_at is null").map((item) => [text(item.codigo), text(item.conteudo)])),
     items: rows("select * from estoque where deleted_at is null").map((item) => ({

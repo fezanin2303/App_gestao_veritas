@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { Account, AuditEvent, Bill, Category, Method, Movement, Named, Partner, Payer, Period, Role, Rule, StockItem, StockMove } from "@/lib/finance/data";
 import {
+  TODAY,
   blankMethod,
   blankPayer,
   newId,
@@ -80,6 +81,7 @@ export type FinanceState = {
   removeMovement: (id: string) => void;
   setNf: (id: string, nf: Movement["nf"]) => void;
   saveReceipt: (id: string, data: string) => void;
+  settleMovement: (id: string) => void;
   saveAccount: (account: Account) => void;
   removeAccount: (id: string) => string | null;
   saveCategory: (category: Category) => void;
@@ -184,6 +186,14 @@ export const useFinance = create<FinanceState>()((set, get) => ({
           };
         }),
       saveReceipt: (id, data) => set((state) => ({ receipts: { ...state.receipts, [id]: data } })),
+      settleMovement: (id) =>
+        set((state) => {
+          const found = state.movements.find((item) => item.id === id);
+          return {
+            movements: state.movements.map((item) => (item.id === id ? { ...item, settledAt: TODAY } : item)),
+            audit: trace(state, `Recebido: ${found?.description ?? "lançamento"}`),
+          };
+        }),
       saveAccount: (account) => set((state) => ({ accounts: upsert(state.accounts, account) })),
       removeAccount: (id) => {
         const state = get();
@@ -308,6 +318,9 @@ export const useFinance = create<FinanceState>()((set, get) => ({
           subcategoryId: "",
           supplierId: "",
           receiptName: "",
+          fee: 0,
+          settleAt: "",
+          settledAt: "",
         };
         set({
           movements: [...state.movements, movement],

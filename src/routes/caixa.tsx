@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { BalanceChart } from "@/components/charts";
 import { MovementList } from "@/components/movements";
 import { Shell } from "@/components/shell";
-import { accountBalance, balanceSeries, billsMonth, formatMoneyInput, labelOf, money, periodMovements, scheduledBills, sorted } from "@/lib/finance/data";
+import { accountBalance, balanceSeries, billsMonth, formatDay, formatMoneyInput, labelOf, money, netOf, pendingReceipts, periodMovements, scheduledBills, sorted } from "@/lib/finance/data";
 import { useFinance, type LaunchPreset } from "@/lib/finance/store";
 
 export const Route = createFileRoute("/caixa")({ component: Caixa });
@@ -16,6 +16,7 @@ function Caixa() {
   const period = useFinance((state) => state.period);
   const openEditor = useFinance((state) => state.openEditor);
   const openLaunch = useFinance((state) => state.openLaunch);
+  const settleMovement = useFinance((state) => state.settleMovement);
   const bills = useFinance((state) => state.bills);
   const [flow, setFlow] = useState<Flow>("all");
   const [account, setAccount] = useState("all");
@@ -23,6 +24,8 @@ function Caixa() {
   const month = billsMonth(period);
   const agenda = month ? scheduledBills(movements, bills, month) : [];
   const series = useMemo(() => balanceSeries(periodMovements(movements, period), accounts), [movements, period, accounts]);
+  const waiting = pendingReceipts(movements);
+  const waitingNet = waiting.reduce((sum, item) => sum + netOf(item), 0);
   const total = accounts.reduce((sum, item) => sum + accountBalance(item.id, movements, accounts), 0);
   const items = useMemo(() => {
     const needle = query.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -65,6 +68,29 @@ function Caixa() {
           <h2 className="text-lg font-semibold text-fg">Saldo ao longo do período</h2>
           <BalanceChart rows={series} />
         </article>
+      </section>
+      <section className="mb-4 overflow-hidden rounded-2xl border border-line">
+        <div className="flex items-center justify-between bg-panel px-4 py-3">
+          <h2 className="text-sm font-semibold text-fg">A receber</h2>
+          <p className={"text-sm font-semibold tabular-nums " + (waitingNet > 0 ? "text-fg" : "text-muted")}>{money(waitingNet)}</p>
+        </div>
+        {waiting.length === 0 ? <p className="px-4 py-4 text-sm text-muted">Nada pendente. Dinheiro e PIX à vista entram no caixa na hora. Cartão fica aqui até cair na conta, já sem as taxas.</p> : null}
+        <ul>
+          {waiting.map((item) => (
+            <li key={item.id} className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
+              <span>
+                <span className="block text-sm text-fg">{item.description}</span>
+                <span className="text-xs text-muted">
+                  {formatDay(item.settleAt || item.at)} · {money(item.amount)}
+                  {item.fee ? ` − taxa ${money(item.fee)}` : ""} · líquido {money(netOf(item))}
+                </span>
+              </span>
+              <button type="button" onClick={() => settleMovement(item.id)} className="h-10 shrink-0 rounded-xl bg-mint px-3 text-sm font-semibold text-white">
+                Recebido
+              </button>
+            </li>
+          ))}
+        </ul>
       </section>
       {month ? (
         <section className="mb-4 overflow-hidden rounded-2xl border border-line">

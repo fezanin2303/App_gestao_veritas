@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { FlowChart, MonthChart } from "@/components/charts";
 import { Shell } from "@/components/shell";
-import { TODAY, cashPending, chartSeries, consolidated, fiscalOf, formatLong, groupSum, labelOf, money, monthSeries, periodMovements, yearMovements } from "@/lib/finance/data";
+import { TODAY, cashPending, chartSeries, consolidated, fiscalOf, formatLong, groupSum, labelOf, money, monthSeries, netOf, pendingReceipts, periodMovements, yearMovements } from "@/lib/finance/data";
 import { useFinance } from "@/lib/finance/store";
 
 export const Route = createFileRoute("/")({ component: Home });
@@ -19,6 +19,7 @@ function Home() {
   const flow = fiscalOf(view);
   const saldo = consolidated(movements, accounts);
   const pendingSum = cashPending(movements).reduce((sum, item) => sum + item.amount, 0);
+  const waitingNet = pendingReceipts(movements).reduce((sum, item) => sum + netOf(item), 0);
   const slices = groupSum(view, "out", "categoryId", (id) => labelOf(categories, id), "operacao");
   const maxSlice = slices[0]?.value ?? 1;
   const chart = chartSeries(movements, period);
@@ -43,11 +44,12 @@ function Home() {
           </div>
         </section>
       ) : null}
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Metric label="Em caixa" value={money(saldo)} hint={formatLong(TODAY)} negative={saldo < 0} />
         <Metric label="Entradas" value={money(flow.entradas)} hint="No período escolhido" />
         <Metric label="Contas pagas" value={money(flow.despesas)} hint="Sem contar retirada de sócio" negative={flow.despesas > 0} />
         <Metric label="Após retiradas" value={money(year.aposRetiradas)} hint={`Ano · lucro ${money(year.lucro)} · retiradas ${money(year.retiradas)}`} negative={year.aposRetiradas < 0} />
+        <Metric label="A receber" value={money(waitingNet)} hint="Líquido, ainda não caiu na conta" />
       </section>
       <section className="mt-3 grid gap-3 lg:grid-cols-2">
         <article className="rounded-2xl border border-line bg-panel p-5">

@@ -41,6 +41,27 @@ export function methodNet(amount: number, method: Method): number {
   return Math.round(amount * (1 - methodFee(method) / 100) * 100) / 100;
 }
 
+export function addDays(iso: string, days: number): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(year, (month || 1) - 1, day || 1);
+  date.setDate(date.getDate() + Math.max(0, days));
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+export function settlementOf(amount: number, method: Method | undefined, at: string, already = ""): { fee: number; settleAt: string; settledAt: string } {
+  const wait = method ? (method.anticipation ? Math.min(method.receiveDays, 1) : method.receiveDays) : 0;
+  const fee = method ? Math.round(amount * methodFee(method)) / 100 : 0;
+  return { fee, settleAt: addDays(at, wait), settledAt: wait === 0 ? at : already };
+}
+
+export function netOf(item: Movement): number {
+  return Math.round((item.amount - (item.fee || 0)) * 100) / 100;
+}
+
+export function pendingReceipts(list: Movement[]): Movement[] {
+  return sorted(list.filter((item) => item.direction === "in" && item.nature === "operacao" && !item.settledAt));
+}
+
 export type Payer = {
   id: string;
   name: string;
@@ -81,6 +102,9 @@ export type Movement = {
   subcategoryId: string;
   supplierId: string;
   receiptName: string;
+  fee: number;
+  settleAt: string;
+  settledAt: string;
   nf: NfStatus;
   billId: string;
 };
@@ -264,8 +288,10 @@ export function fiscalOf(list: Movement[]): Fiscal {
   let retiradas = 0;
   for (const item of list) {
     if (item.nature === "transferencia") continue;
-    if (item.direction === "in") entradas += item.amount;
-    else if (item.nature === "retirada") retiradas += item.amount;
+    if (item.direction === "in") {
+      entradas += item.amount;
+      despesas += item.fee || 0;
+    } else if (item.nature === "retirada") retiradas += item.amount;
     else despesas += item.amount;
   }
   const lucro = Math.round((entradas - despesas) * 100) / 100;
@@ -289,7 +315,11 @@ export function accountBalance(accountId: string, list: Movement[], accounts: Ac
       return sum;
     }
     if (item.accountId !== accountId) return sum;
-    return sum + (item.direction === "in" ? item.amount : -item.amount);
+    if (item.direction === "in") {
+      if (!item.settledAt || item.settledAt > until) return sum;
+      return sum + item.amount - (item.fee || 0);
+    }
+    return sum - item.amount;
   }, opening);
 }
 
@@ -439,7 +469,7 @@ export function partnerDraws(list: Movement[], partners: Partner[], lucro: numbe
   });
 }
 
-function blankMove(partial: Omit<Movement, "nature" | "partnerId" | "counterAccountId" | "serviceId" | "payerId" | "nf" | "billId" | "subcategoryId" | "supplierId" | "receiptName"> & Partial<Movement>): Movement {
+function blankMove(partial: Omit<Movement, "nature" | "partnerId" | "counterAccountId" | "serviceId" | "payerId" | "nf" | "billId" | "subcategoryId" | "supplierId" | "receiptName" | "fee" | "settleAt" | "settledAt"> & Partial<Movement>): Movement {
   return {
     nature: "operacao",
     partnerId: "",
@@ -449,6 +479,9 @@ function blankMove(partial: Omit<Movement, "nature" | "partnerId" | "counterAcco
     subcategoryId: "",
     supplierId: "",
     receiptName: "",
+    fee: 0,
+    settleAt: "",
+    settledAt: "",
     nf: "nao",
     billId: "",
     ...partial,

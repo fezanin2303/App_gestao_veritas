@@ -222,6 +222,9 @@ begin
   alter table public.lancamentos add column if not exists subcategoria text not null default '';
   alter table public.lancamentos add column if not exists fornecedor text not null default '';
   alter table public.lancamentos add column if not exists comprovante text not null default '';
+  alter table public.lancamentos add column if not exists taxa double precision not null default 0;
+  alter table public.lancamentos add column if not exists previsao text not null default '';
+  alter table public.lancamentos add column if not exists recebido text not null default '';
   foreach t in array array[
     'contas','categorias','cadastros','convenios','formas','socios','regras','recorrentes','lancamentos','comprovantes',
     'estoque','estoque_mov','auditoria','configuracoes'
