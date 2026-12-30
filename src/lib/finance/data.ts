@@ -10,6 +10,7 @@ export type Period = "mes" | "anterior" | "tri" | "tudo";
 export type Account = { id: string; name: string; detail: string; opening: number };
 export type Category = { id: string; name: string; group: string; direction: Direction };
 export type Named = { id: string; name: string };
+export type Subcategory = { id: string; name: string; categoryId: string };
 export type Method = {
   id: string;
   name: string;
@@ -105,6 +106,12 @@ export type Movement = {
   fee: number;
   settleAt: string;
   settledAt: string;
+  billed: number;
+  nfNumber: string;
+  batchId: string;
+  patientId: string;
+  budgetId: string;
+  sessionId: string;
   nf: NfStatus;
   billId: string;
 };
@@ -127,6 +134,8 @@ export type StockItem = {
   unit: string;
   minQty: number;
   cost: number;
+  lot: string;
+  expires: string;
 };
 export type StockMove = {
   id: string;
@@ -134,9 +143,81 @@ export type StockMove = {
   itemId: string;
   qty: number;
   note: string;
+  movementId: string;
 };
 
+export type Recipe = { id: string; serviceId: string; itemId: string; qty: number };
+
 export type AuditEvent = { id: string; at: string; role: Role; text: string };
+
+export type Patient = { id: string; name: string; phone: string; note: string };
+export type BudgetLine = { id: string; serviceId: string; label: string; amount: number };
+export type ColumnTone = "open" | "wait" | "lost" | "won" | "done";
+export type FunnelColumn = { id: string; name: string; order: number; tone: ColumnTone };
+export type Budget = {
+  id: string;
+  patientId: string;
+  at: string;
+  columnId: string;
+  when: string;
+  time: string;
+  note: string;
+  lines: BudgetLine[];
+  movementId: string;
+};
+
+export type SessionStatus = "agendada" | "realizada" | "cancelada";
+export type Session = {
+  id: string;
+  budgetId: string;
+  patientId: string;
+  label: string;
+  at: string;
+  time: string;
+  status: SessionStatus;
+  amount: number;
+  movementId: string;
+};
+export type Batch = {
+  id: string;
+  at: string;
+  payerId: string;
+  accountId: string;
+  amount: number;
+  note: string;
+  movementIds: string[];
+};
+export type ClinicUser = { id: string; name: string; role: Role; password: string };
+
+export const defaultColumns: FunnelColumn[] = [
+  { id: "col-orcamento", name: "Orçamento", order: 1, tone: "open" },
+  { id: "col-contato", name: "Primeiro contato", order: 2, tone: "open" },
+  { id: "col-retorno", name: "Aguardando retorno", order: 3, tone: "wait" },
+  { id: "col-novo", name: "Novo contato", order: 4, tone: "wait" },
+  { id: "col-desistiu", name: "Desistiu", order: 5, tone: "lost" },
+  { id: "col-agendado", name: "Agendado", order: 6, tone: "won" },
+  { id: "col-realizado", name: "Realizado", order: 7, tone: "done" },
+];
+
+export function budgetTotal(budget: Budget): number {
+  return Math.round(budget.lines.reduce((sum, line) => sum + line.amount, 0) * 100) / 100;
+}
+
+export function glosaOf(item: Movement): number {
+  const billed = item.billed || item.amount;
+  return Math.round(Math.max(0, billed - item.amount) * 100) / 100;
+}
+
+export function isMonthClosed(at: string, closedThrough: string): boolean {
+  if (!closedThrough || at.length < 7) return false;
+  return at.slice(0, 7) <= closedThrough;
+}
+
+export function hashPassword(value: string): string {
+  let hash = 5381;
+  for (const char of value) hash = ((hash << 5) + hash) ^ char.charCodeAt(0);
+  return `h${(hash >>> 0).toString(16)}`;
+}
 
 function localIso(date = new Date()): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -469,7 +550,7 @@ export function partnerDraws(list: Movement[], partners: Partner[], lucro: numbe
   });
 }
 
-function blankMove(partial: Omit<Movement, "nature" | "partnerId" | "counterAccountId" | "serviceId" | "payerId" | "nf" | "billId" | "subcategoryId" | "supplierId" | "receiptName" | "fee" | "settleAt" | "settledAt"> & Partial<Movement>): Movement {
+function blankMove(partial: Omit<Movement, "nature" | "partnerId" | "counterAccountId" | "serviceId" | "payerId" | "nf" | "billId" | "subcategoryId" | "supplierId" | "receiptName" | "fee" | "settleAt" | "settledAt" | "billed" | "nfNumber" | "batchId" | "patientId" | "budgetId" | "sessionId"> & Partial<Movement>): Movement {
   return {
     nature: "operacao",
     partnerId: "",
@@ -482,6 +563,12 @@ function blankMove(partial: Omit<Movement, "nature" | "partnerId" | "counterAcco
     fee: 0,
     settleAt: "",
     settledAt: "",
+    billed: 0,
+    nfNumber: "",
+    batchId: "",
+    patientId: "",
+    budgetId: "",
+    sessionId: "",
     nf: "nao",
     billId: "",
     ...partial,

@@ -1,5 +1,6 @@
 import initSqlJs, { type Database } from "sql.js";
 import schema from "@/lib/clinic/schema.sql?raw";
+import { defaultColumns } from "@/lib/finance/data";
 import type { FinanceState } from "@/lib/finance/store";
 
 export const CLINIC_DB_NAME = "fluxo-consultorio";
@@ -116,7 +117,7 @@ function snapshot(state: FinanceState) {
     ...state.suppliers.map((item) => ({ ...item, grupo: "fornecedor" })),
     ...state.subcategories.map((item) => ({ ...item, grupo: "subcategoria" })),
   ];
-  for (const item of catalogs) put("cadastros", item.id, { codigo: item.id, grupo: item.grupo, valor: item.name });
+  for (const item of catalogs) put("cadastros", item.id, { codigo: item.id, grupo: item.grupo, valor: item.name, pai: "categoryId" in item && typeof item.categoryId === "string" ? item.categoryId : "" });
   retire("cadastros", catalogs.map((item) => item.id));
   for (const item of state.payers) {
     put("convenios", item.id, { codigo: item.id, nome: item.name, conta: item.accountId, forma: item.methodId, prazo: item.receiveDays });
@@ -180,6 +181,12 @@ function snapshot(state: FinanceState) {
       taxa: item.fee || 0,
       previsao: item.settleAt || "",
       recebido: item.settledAt || "",
+      cobrado: item.billed || 0,
+      nf_numero: item.nfNumber || "",
+      lote: item.batchId || "",
+      paciente: item.patientId || "",
+      orcamento: item.budgetId || "",
+      sessao: item.sessionId || "",
     });
   }
   retire("lancamentos", state.movements.map((item) => item.id));
@@ -188,9 +195,9 @@ function snapshot(state: FinanceState) {
     put("comprovantes", codigo, { codigo, nome, conteudo });
   }
   retire("comprovantes", Object.keys(state.receipts));
-  for (const item of state.items) put("estoque", item.id, { codigo: item.id, nome: item.name, grupo: item.group, unidade: item.unit, minimo: item.minQty, custo: item.cost });
+  for (const item of state.items) put("estoque", item.id, { codigo: item.id, nome: item.name, grupo: item.group, unidade: item.unit, minimo: item.minQty, custo: item.cost, lote: item.lot || "", validade: item.expires || "" });
   retire("estoque", state.items.map((item) => item.id));
-  for (const item of state.stockMoves) put("estoque_mov", item.id, { codigo: item.id, data: item.at, item: item.itemId, quantidade: item.qty, nota: item.note });
+  for (const item of state.stockMoves) put("estoque_mov", item.id, { codigo: item.id, data: item.at, item: item.itemId, quantidade: item.qty, nota: item.note, movimento: item.movementId || "" });
   retire("estoque_mov", state.stockMoves.map((item) => item.id));
   for (const item of state.audit) put("auditoria", item.id, { codigo: item.id, quando: item.at, papel: item.role, texto: item.text });
   retire("auditoria", state.audit.map((item) => item.id));
@@ -198,6 +205,20 @@ function snapshot(state: FinanceState) {
   put("configuracoes", "periodo", { chave: "periodo", valor: state.period });
   put("configuracoes", "tour", { chave: "tour", valor: state.tourHidden ? "1" : "0" });
   put("configuracoes", "iniciado", { chave: "iniciado", valor: "1" });
+  put("configuracoes", "clinica", {
+    chave: "clinica",
+    valor: JSON.stringify({
+      patients: state.patients,
+      columns: state.columns,
+      budgets: state.budgets,
+      batches: state.batches,
+      users: state.users,
+      sessionUserId: state.sessionUserId,
+      closedThrough: state.closedThrough,
+      recipes: state.recipes,
+      sessions: state.sessions,
+    }),
+  });
 }
 
 function absorb(table: string, codigoColumn = "codigo") {
@@ -231,9 +252,24 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
     ["taxa", "real not null default 0"],
     ["previsao", "text not null default ''"],
     ["recebido", "text not null default ''"],
+    ["cobrado", "real not null default 0"],
+    ["nf_numero", "text not null default ''"],
+    ["lote", "text not null default ''"],
+    ["paciente", "text not null default ''"],
+    ["orcamento", "text not null default ''"],
+    ["sessao", "text not null default ''"],
   ] as const) {
     const names = rows("pragma table_info(lancamentos)").map((row) => text(row.name));
     if (!names.includes(column)) database.run(`alter table lancamentos add column ${column} ${definition}`);
+  }
+  for (const [table, column, definition] of [
+    ["cadastros", "pai", "text not null default ''"],
+    ["estoque", "lote", "text not null default ''"],
+    ["estoque", "validade", "text not null default ''"],
+    ["estoque_mov", "movimento", "text not null default ''"],
+  ] as const) {
+    const names = rows(`pragma table_info(${table})`).map((row) => text(row.name));
+    if (!names.includes(column)) database.run(`alter table ${table} add column ${column} ${definition}`);
   }
   if (config("geracao") !== "vazio-1") {
     database = new SQL.Database();
@@ -248,8 +284,15 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
   if (config("iniciado") !== "1") return null;
   for (const table of ["contas", "categorias", "cadastros", "convenios", "formas", "socios", "regras", "recorrentes", "lancamentos", "comprovantes", "estoque", "estoque_mov", "auditoria"]) absorb(table);
   absorb("configuracoes", "chave");
-  const catalogs = rows("select codigo, grupo, valor from cadastros where deleted_at is null");
+  const catalogs = rows("select * from cadastros where deleted_at is null");
   const named = (grupo: string) => catalogs.filter((item) => item.grupo === grupo).map((item) => ({ id: text(item.codigo), name: text(item.valor) }));
+  const clinic = (() => {
+    try {
+      return JSON.parse(config("clinica") || "{}") as Partial<FinanceState>;
+    } catch {
+      return {} as Partial<FinanceState>;
+    }
+  })();
   return {
     role: (config("papel") || "gestor") as FinanceState["role"],
     period: (config("periodo") || "tudo") as FinanceState["period"],
@@ -287,7 +330,9 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
     })),
     centers: named("centro"),
     suppliers: named("fornecedor"),
-    subcategories: named("subcategoria"),
+    subcategories: catalogs
+      .filter((item) => item.grupo === "subcategoria")
+      .map((item) => ({ id: text(item.codigo), name: text(item.valor), categoryId: text(item.pai) })),
     partners: rows("select * from socios where deleted_at is null").map((item) => ({ id: text(item.codigo), name: text(item.nome), share: Number(item.cota) || 0 })),
     rules: rows("select * from regras where deleted_at is null").map((item) => ({
       id: text(item.codigo),
@@ -334,6 +379,12 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
       fee: Number(item.taxa) || 0,
       settleAt: text(item.previsao),
       settledAt: text(item.recebido) || (text(item.previsao) ? "" : text(item.data)),
+      billed: Number(item.cobrado) || 0,
+      nfNumber: text(item.nf_numero),
+      batchId: text(item.lote),
+      patientId: text(item.paciente),
+      budgetId: text(item.orcamento),
+      sessionId: text(item.sessao),
     })),
     receipts: Object.fromEntries(rows("select codigo, conteudo from comprovantes where deleted_at is null").map((item) => [text(item.codigo), text(item.conteudo)])),
     items: rows("select * from estoque where deleted_at is null").map((item) => ({
@@ -343,6 +394,8 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
       unit: text(item.unidade),
       minQty: Number(item.minimo) || 0,
       cost: Number(item.custo) || 0,
+      lot: text(item.lote),
+      expires: text(item.validade),
     })),
     stockMoves: rows("select * from estoque_mov where deleted_at is null").map((item) => ({
       id: text(item.codigo),
@@ -350,6 +403,7 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
       itemId: text(item.item),
       qty: Number(item.quantidade) || 0,
       note: text(item.nota),
+      movementId: text(item.movimento),
     })),
     audit: rows("select * from auditoria where deleted_at is null order by quando desc").map((item) => ({
       id: text(item.codigo),
@@ -357,6 +411,15 @@ async function openClinic(): Promise<Partial<FinanceState> | null> {
       role: (text(item.papel) || "gestor") as FinanceState["role"],
       text: text(item.texto),
     })),
+    patients: clinic.patients ?? [],
+    columns: clinic.columns?.length ? clinic.columns : defaultColumns,
+    budgets: clinic.budgets ?? [],
+    batches: clinic.batches ?? [],
+    users: clinic.users ?? [],
+    sessionUserId: clinic.sessionUserId ?? "",
+    closedThrough: clinic.closedThrough ?? "",
+    recipes: clinic.recipes ?? [],
+    sessions: clinic.sessions ?? [],
   };
 }
 

@@ -18,6 +18,8 @@ import { Route as InventarioRouteImport } from './routes/inventario'
 import { Route as LucroRouteImport } from './routes/lucro'
 import { Route as MesRouteImport } from './routes/mes'
 import { Route as NotasRouteImport } from './routes/notas'
+import { Route as OrcamentosRouteImport } from './routes/orcamentos'
+import { Route as PacientesRouteImport } from './routes/pacientes'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as ServicosRouteImport } from './routes/servicos'
 
@@ -66,6 +68,16 @@ const NotasRoute = NotasRouteImport.update({
   path: '/notas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrcamentosRoute = OrcamentosRouteImport.update({
+  id: '/orcamentos',
+  path: '/orcamentos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PacientesRoute = PacientesRouteImport.update({
+  id: '/pacientes',
+  path: '/pacientes',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RelatoriosRoute = RelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
@@ -87,6 +99,8 @@ export interface FileRoutesByFullPath {
   '/lucro': typeof LucroRoute
   '/mes': typeof MesRoute
   '/notas': typeof NotasRoute
+  '/orcamentos': typeof OrcamentosRoute
+  '/pacientes': typeof PacientesRoute
   '/relatorios': typeof RelatoriosRoute
   '/servicos': typeof ServicosRoute
 }
@@ -100,6 +114,8 @@ export interface FileRoutesByTo {
   '/lucro': typeof LucroRoute
   '/mes': typeof MesRoute
   '/notas': typeof NotasRoute
+  '/orcamentos': typeof OrcamentosRoute
+  '/pacientes': typeof PacientesRoute
   '/relatorios': typeof RelatoriosRoute
   '/servicos': typeof ServicosRoute
 }
@@ -114,6 +130,8 @@ export interface FileRoutesById {
   '/lucro': typeof LucroRoute
   '/mes': typeof MesRoute
   '/notas': typeof NotasRoute
+  '/orcamentos': typeof OrcamentosRoute
+  '/pacientes': typeof PacientesRoute
   '/relatorios': typeof RelatoriosRoute
   '/servicos': typeof ServicosRoute
 }
@@ -129,6 +147,8 @@ export interface FileRouteTypes {
     | '/lucro'
     | '/mes'
     | '/notas'
+    | '/orcamentos'
+    | '/pacientes'
     | '/relatorios'
     | '/servicos'
   fileRoutesByTo: FileRoutesByTo
@@ -142,6 +162,8 @@ export interface FileRouteTypes {
     | '/lucro'
     | '/mes'
     | '/notas'
+    | '/orcamentos'
+    | '/pacientes'
     | '/relatorios'
     | '/servicos'
   id:
@@ -155,6 +177,8 @@ export interface FileRouteTypes {
     | '/lucro'
     | '/mes'
     | '/notas'
+    | '/orcamentos'
+    | '/pacientes'
     | '/relatorios'
     | '/servicos'
   fileRoutesById: FileRoutesById
@@ -169,6 +193,8 @@ export interface RootRouteChildren {
   LucroRoute: typeof LucroRoute
   MesRoute: typeof MesRoute
   NotasRoute: typeof NotasRoute
+  OrcamentosRoute: typeof OrcamentosRoute
+  PacientesRoute: typeof PacientesRoute
   RelatoriosRoute: typeof RelatoriosRoute
   ServicosRoute: typeof ServicosRoute
 }
@@ -238,6 +264,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NotasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/orcamentos': {
+      id: '/orcamentos'
+      path: '/orcamentos'
+      fullPath: '/orcamentos'
+      preLoaderRoute: typeof OrcamentosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pacientes': {
+      id: '/pacientes'
+      path: '/pacientes'
+      fullPath: '/pacientes'
+      preLoaderRoute: typeof PacientesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/relatorios': {
       id: '/relatorios'
       path: '/relatorios'
@@ -265,6 +305,8 @@ const rootRouteChildren: RootRouteChildren = {
   LucroRoute: LucroRoute,
   MesRoute: MesRoute,
   NotasRoute: NotasRoute,
+  OrcamentosRoute: OrcamentosRoute,
+  PacientesRoute: PacientesRoute,
   RelatoriosRoute: RelatoriosRoute,
   ServicosRoute: ServicosRoute,
 }

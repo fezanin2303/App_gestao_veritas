@@ -70,6 +70,7 @@ function EditorBody({ kind, id, armed, arm }: { kind: EditorKind; id: string | n
   if (kind === "item") return <ItemForm id={id} armed={armed} arm={arm} />;
   if (kind === "method") return <MethodForm id={id} armed={armed} arm={arm} />;
   if (kind === "payer") return <PayerForm id={id} armed={armed} arm={arm} />;
+  if (kind === "subcategory") return <SubcategoryForm id={id} armed={armed} arm={arm} />;
   return <NamedForm bucket={kind} id={id} armed={armed} arm={arm} />;
 }
 
@@ -390,8 +391,8 @@ function PayerForm({ id, armed, arm }: { id: string | null; armed: boolean; arm:
   );
 }
 
-function NamedForm({ bucket, id, armed, arm }: { bucket: "service" | "center" | "supplier" | "subcategory"; id: string | null; armed: boolean; arm: () => void }) {
-  const key = bucket === "service" ? "services" : bucket === "supplier" ? "suppliers" : bucket === "subcategory" ? "subcategories" : "centers";
+function NamedForm({ bucket, id, armed, arm }: { bucket: "service" | "center" | "supplier"; id: string | null; armed: boolean; arm: () => void }) {
+  const key = bucket === "service" ? "services" : bucket === "supplier" ? "suppliers" : "centers";
   const current = useFinance((state) => state[key].find((item) => item.id === id));
   const saveNamed = useFinance((state) => state.saveNamed);
   const removeNamed = useFinance((state) => state.removeNamed);
@@ -415,6 +416,40 @@ function NamedForm({ bucket, id, armed, arm }: { bucket: "service" | "center" | 
       onDelete={() => failOrClose(removeNamed(key, current?.id ?? ""), closeEditor)}
     >
       <Field label="Nome">
+        <input className={fieldClass} value={name} onChange={(event) => setName(event.target.value)} required />
+      </Field>
+    </Form>
+  );
+}
+
+function SubcategoryForm({ id, armed, arm }: { id: string | null; armed: boolean; arm: () => void }) {
+  const current = useFinance((state) => state.subcategories.find((item) => item.id === id));
+  const categories = useFinance((state) => state.categories);
+  const saveSubcategory = useFinance((state) => state.saveSubcategory);
+  const removeSubcategory = useFinance((state) => state.removeSubcategory);
+  const closeEditor = useFinance((state) => state.closeEditor);
+  const [name, setName] = useState(current?.name ?? "");
+  const [categoryId, setCategoryId] = useState(current?.categoryId ?? categories[0]?.id ?? "");
+  return (
+    <Form
+      onSave={() => {
+        if (!name.trim() || !categoryId) {
+          toast.error("Informe a categoria e o nome.");
+          return;
+        }
+        saveSubcategory({ id: current?.id ?? newId("sub"), name: name.trim(), categoryId });
+        toast.success("Salvo.");
+        closeEditor();
+      }}
+      canDelete={Boolean(current)}
+      armed={armed}
+      arm={arm}
+      onDelete={() => failOrClose(removeSubcategory(current?.id ?? ""), closeEditor)}
+    >
+      <Field label="Categoria">
+        <Select value={categoryId} onChange={setCategoryId} options={categories} />
+      </Field>
+      <Field label="Subcategoria">
         <input className={fieldClass} value={name} onChange={(event) => setName(event.target.value)} required />
       </Field>
     </Form>
@@ -600,6 +635,8 @@ function ItemForm({ id, armed, arm }: { id: string | null; armed: boolean; arm: 
   const [unit, setUnit] = useState(current?.unit ?? "un");
   const [minQty, setMinQty] = useState(String(current?.minQty ?? 1));
   const [cost, setCost] = useState(current ? formatMoneyInput(current.cost) : "");
+  const [lot, setLot] = useState(current?.lot ?? "");
+  const [expires, setExpires] = useState(current?.expires ?? "");
   const groups = [...new Set(items.map((item) => item.group))];
   return (
     <Form
@@ -610,7 +647,7 @@ function ItemForm({ id, armed, arm }: { id: string | null; armed: boolean; arm: 
           toast.error("Revise nome, grupo, unidade e mínimo.");
           return;
         }
-        const item: StockItem = { id: current?.id ?? newId("item"), name: name.trim(), group: group.trim(), unit: unit.trim(), minQty: min, cost: parsed };
+        const item: StockItem = { id: current?.id ?? newId("item"), name: name.trim(), group: group.trim(), unit: unit.trim(), minQty: min, cost: parsed, lot: lot.trim(), expires };
         saveItem(item);
         toast.success("Item salvo.");
         closeEditor();
@@ -641,6 +678,12 @@ function ItemForm({ id, armed, arm }: { id: string | null; armed: boolean; arm: 
       </div>
       <Field label="Custo unitário">
         <input className={fieldClass} value={cost} onChange={(event) => setCost(event.target.value)} />
+      </Field>
+      <Field label="Lote">
+        <input className={fieldClass} value={lot} onChange={(event) => setLot(event.target.value)} />
+      </Field>
+      <Field label="Validade">
+        <input className={fieldClass} type="date" value={expires} onChange={(event) => setExpires(event.target.value)} />
       </Field>
     </Form>
   );

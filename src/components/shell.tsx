@@ -1,7 +1,8 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ArrowLeftRight, FileText, Landmark, LayoutDashboard, Menu, Package, PieChart, Scale, ScrollText, Settings, Stethoscope, X } from "lucide-react";
+import { ArrowLeftRight, CalendarRange, Landmark, LayoutDashboard, Menu, Package, PieChart, Scale, ScrollText, Settings, Stethoscope, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import { RecordEditor } from "@/components/editor";
+import { AccessGate } from "@/components/access";
 import { ChipUpdate } from "@/components/chip-update";
 import { LaunchDialog } from "@/components/launch";
 import { PERIODS, ROLE_LABEL, canOpen, periodRange, type Period, type Role } from "@/lib/finance/data";
@@ -9,10 +10,11 @@ import { useFinance } from "@/lib/finance/store";
 
 const NAV = [
   { to: "/", label: "Visão geral", icon: LayoutDashboard },
+  { to: "/orcamentos", label: "Orçamentos", icon: CalendarRange },
+  { to: "/pacientes", label: "Clientes", icon: UserRound },
   { to: "/caixa", label: "Caixa", icon: ArrowLeftRight },
   { to: "/lucro", label: "Lucro", icon: Scale },
   { to: "/inventario", label: "Inventário", icon: Package },
-  { to: "/notas", label: "Notas fiscais", icon: FileText },
   { to: "/contas", label: "Contas", icon: Landmark },
   { to: "/servicos", label: "Serviços", icon: Stethoscope },
   { to: "/relatorios", label: "Relatórios", icon: PieChart },
@@ -22,6 +24,8 @@ const NAV = [
 
 const TITLES: Record<string, string> = {
   "/": "Visão geral",
+  "/orcamentos": "Orçamentos",
+  "/pacientes": "Clientes",
   "/caixa": "Caixa",
   "/lucro": "Lucro e retiradas",
   "/inventario": "Inventário",
@@ -56,24 +60,14 @@ function NavLinks({ path, role, onNavigate }: { path: string; role: Role; onNavi
   );
 }
 
-function RoleSwitch({ role, onChange }: { role: Role; onChange: (role: Role) => void }) {
-  const roles: Role[] = ["secretaria", "gestor", "admin"];
-  return (
-    <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-panel-2 p-1">
-      {roles.map((item) => (
-        <button key={item} type="button" onClick={() => onChange(item)} className={"h-10 rounded-lg text-xs font-medium " + (role === item ? "bg-mint text-mint-ink" : "text-muted hover:text-fg")}>
-          {ROLE_LABEL[item]}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = useRouterState({ select: (state) => state.location.pathname });
   const role = useFinance((state) => state.role);
   const period = useFinance((state) => state.period);
-  const setRole = useFinance((state) => state.setRole);
+  const logout = useFinance((state) => state.logout);
+  const users = useFinance((state) => state.users);
+  const sessionUserId = useFinance((state) => state.sessionUserId);
+  const who = users.find((item) => item.id === sessionUserId);
   const setPeriod = useFinance((state) => state.setPeriod);
   const openLaunch = useFinance((state) => state.openLaunch);
   const [menu, setMenu] = useState(false);
@@ -81,6 +75,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const range = periodRange(period);
 
   return (
+    <AccessGate>
     <div className="min-h-screen bg-ink text-fg md:flex">
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-panel md:flex">
         <div className="px-5 py-6">
@@ -90,8 +85,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <NavLinks path={path} role={role} />
         </div>
         <div className="border-t border-line px-3 py-4">
-          <p className="mb-2 px-1 text-xs text-muted">Ver como</p>
-          <RoleSwitch role={role} onChange={setRole} />
+          <p className="px-1 text-xs text-muted">{who?.name ?? ROLE_LABEL[role]}</p>
+          <button type="button" onClick={logout} className="mt-2 h-10 px-1 text-sm text-fg">
+            Sair
+          </button>
         </div>
       </aside>
       <div className="min-w-0 flex-1">
@@ -140,13 +137,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <NavLinks path={path} role={role} onNavigate={() => setMenu(false)} />
             </div>
             <div className="border-t border-line px-3 py-4">
-              <RoleSwitch
-                role={role}
-                onChange={(next) => {
-                  setRole(next);
-                  setMenu(false);
-                }}
-              />
+              <p className="px-1 text-xs text-muted">{who?.name ?? ROLE_LABEL[role]}</p>
+              <button type="button" onClick={logout} className="mt-2 h-10 px-1 text-sm text-fg">
+                Sair
+              </button>
             </div>
           </aside>
         </div>
@@ -154,6 +148,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <LaunchDialog />
       <RecordEditor />
     </div>
+    </AccessGate>
   );
 }
 

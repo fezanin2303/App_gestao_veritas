@@ -39,6 +39,8 @@ function Inventario() {
           <thead className="bg-panel-2 text-left text-xs text-muted">
             <tr>
               <th className="px-4 py-3 font-medium">Item</th>
+              <th className="px-4 py-3 font-medium">Lote</th>
+              <th className="px-4 py-3 font-medium">Validade</th>
               <th className="px-4 py-3 font-medium">Grupo</th>
               <th className="px-4 py-3 text-right font-medium">Quantidade</th>
               <th className="px-4 py-3 text-right font-medium">Mínimo</th>
@@ -49,7 +51,7 @@ function Inventario() {
           <tbody>
             {visible.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-muted">
+                <td colSpan={8} className="px-4 py-8 text-muted">
                   Nenhum item. Cadastre medicamento, aplicação ou DIU.
                 </td>
               </tr>
@@ -61,6 +63,8 @@ function Inventario() {
                 <Fragment key={item.id}>
                   <tr key={item.id} className="border-t border-line">
                     <td className="px-4 py-3 text-fg">{item.name}</td>
+                    <td className="px-4 py-3 text-muted">{item.lot || "—"}</td>
+                    <td className={"px-4 py-3 " + (item.expires && item.expires < TODAY ? "text-clay" : "text-muted")}>{item.expires || "—"}</td>
                     <td className="px-4 py-3 text-muted">{item.group}</td>
                     <td className={"px-4 py-3 text-right tabular-nums " + (low ? "text-clay" : "text-fg")}>
                       {qty} {item.unit}

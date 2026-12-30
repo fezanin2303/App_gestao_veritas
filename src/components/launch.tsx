@@ -27,6 +27,10 @@ function emptyDraft(categoryId: string, accountId: string, methodId: string): Dr
     receiptName: "",
     nf: "emitida",
     billId: "",
+    patientId: "",
+    budgetId: "",
+    nfNumber: "",
+    billed: "",
   };
 }
 
@@ -56,6 +60,11 @@ function fromMovement(item: Movement): Draft {
     receiptName: item.receiptName,
     nf: item.nf,
     billId: item.billId,
+    patientId: item.patientId,
+    budgetId: item.budgetId,
+    nfNumber: item.nfNumber,
+    billed: formatMoneyInput(item.billed || item.amount),
+    sessionId: item.sessionId,
   };
 }
 
@@ -72,6 +81,7 @@ export function LaunchDialog() {
   const subcategories = useFinance((state) => state.subcategories);
   const receipts = useFinance((state) => state.receipts);
   const partners = useFinance((state) => state.partners);
+  const patients = useFinance((state) => state.patients);
   const rules = useFinance((state) => state.rules);
   const closeLaunch = useFinance((state) => state.closeLaunch);
   const saveMovement = useFinance((state) => state.saveMovement);
@@ -216,11 +226,21 @@ export function LaunchDialog() {
       receiptName: file?.name || draft.receiptName,
       nf: draft.mode === "in" ? draft.nf : "nao",
       billId: draft.billId,
+      patientId: draft.patientId ?? "",
+      budgetId: draft.budgetId ?? "",
+      sessionId: draft.sessionId ?? "",
+      nfNumber: (draft.nfNumber ?? "").trim(),
+      billed: parseAmount(draft.billed ?? "") ?? parsed,
+      batchId: movements.find((item) => item.id === composer.editId)?.batchId ?? "",
       ...(draft.mode === "in"
         ? settlementOf(parsed, methods.find((item) => item.id === (draft.methodId)), draft.at, movements.find((item) => item.id === composer.editId)?.settledAt ?? "")
         : { fee: 0, settleAt: "", settledAt: "" }),
     };
-    saveMovement(movement);
+    const error = saveMovement(movement);
+    if (error) {
+      toast.error(error);
+      return;
+    }
     if (file) {
       const reader = new FileReader();
       reader.onload = () => {
@@ -322,16 +342,30 @@ export function LaunchDialog() {
               <input className={field} type="time" value={draft.time} onChange={(event) => patch({ time: event.target.value })} required />
             </Field>
           </div>
-          <Field label="Valor">
+          <Field label={draft.mode === "in" ? "Valor que entrou" : "Valor"}>
             <input className={field + " tabular-nums"} inputMode="decimal" value={draft.amount} onChange={(event) => patch({ amount: event.target.value })} placeholder="0,00" required />
           </Field>
+          {draft.mode === "in" ? (
+            <>
+              <Field label="Cliente">
+                <Select value={draft.patientId ?? ""} onChange={(patientId) => patch({ patientId, party: labelOf(patients, patientId) || draft.party })} options={[{ id: "", name: "Sem cliente" }, ...patients]} />
+              </Field>
+              <Field label="Valor cobrado do plano">
+                <input className={field + " tabular-nums"} inputMode="decimal" value={draft.billed ?? ""} onChange={(event) => patch({ billed: event.target.value })} placeholder="Igual ao que entrou, se não houve glosa" />
+              </Field>
+            </>
+          ) : null}
           {draft.mode !== "retirada" && draft.mode !== "transferencia" ? (
             <>
               <Field label="Categoria">
                 <Select value={draft.categoryId} onChange={(categoryId) => patch({ categoryId })} options={visibleCategories} />
               </Field>
               <Field label="Subcategoria">
-                <Select value={draft.subcategoryId} onChange={(subcategoryId) => patch({ subcategoryId })} options={[{ id: "", name: "Sem subcategoria" }, ...subcategories]} />
+                <Select
+                  value={draft.subcategoryId}
+                  onChange={(subcategoryId) => patch({ subcategoryId })}
+                  options={[{ id: "", name: "Sem subcategoria" }, ...subcategories.filter((item) => !draft.categoryId || item.categoryId === draft.categoryId)]}
+                />
               </Field>
             </>
           ) : null}
@@ -451,6 +485,7 @@ function applyRule(
     categoryId: categoryForService(draft.serviceId, state.categories),
     description: `${labelOf(state.services, draft.serviceId)} · ${labelOf(state.payers, draft.payerId)}`,
     nf: methodId === "dinheiro" ? "pendente" : "emitida",
+    billed: formatMoneyInput(price.amount),
   };
 }
 

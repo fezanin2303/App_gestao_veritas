@@ -19,6 +19,14 @@ export function baixarCopia() {
     receipts: state.receipts,
     items: state.items,
     stockMoves: state.stockMoves,
+    recipes: state.recipes,
+    patients: state.patients,
+    columns: state.columns,
+    budgets: state.budgets,
+    sessions: state.sessions,
+    batches: state.batches,
+    users: state.users,
+    closedThrough: state.closedThrough,
   };
   const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
   const url = URL.createObjectURL(blob);

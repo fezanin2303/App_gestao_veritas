@@ -97,7 +97,7 @@ function Ajustes() {
             />
           ) : null}
           {tab === "centros" ? <Rows title="Centros de custo" onNew={() => openEditor({ kind: "center", id: null })} rows={centers.map((item) => ({ id: item.id, kind: "center" as EditorKind, cells: [item.name] }))} heads={["Centro"]} /> : null}
-          {tab === "subcategorias" ? <Rows title="Subcategorias" onNew={() => openEditor({ kind: "subcategory", id: null })} rows={subcategories.map((item) => ({ id: item.id, kind: "subcategory" as EditorKind, cells: [item.name] }))} heads={["Subcategoria"]} /> : null}
+          {tab === "subcategorias" ? <Rows title="Subcategorias" onNew={() => openEditor({ kind: "subcategory", id: null })} rows={subcategories.map((item) => ({ id: item.id, kind: "subcategory" as EditorKind, cells: [labelOf(categories, item.categoryId), item.name] }))} heads={["Categoria", "Subcategoria"]} /> : null}
           {tab === "fornecedores" ? <Rows title="Fornecedores" onNew={() => openEditor({ kind: "supplier", id: null })} rows={suppliers.map((item) => ({ id: item.id, kind: "supplier" as EditorKind, cells: [item.name] }))} heads={["Fornecedor"]} /> : null}
           {tab === "recorrentes" ? <Rows title="Contas recorrentes" onNew={() => openEditor({ kind: "bill", id: null })} rows={bills.map((item) => ({ id: item.id, kind: "bill" as EditorKind, cells: [`Dia ${item.day}`, item.description, money(item.amount)] }))} heads={["Quando", "Descrição", "Valor"]} /> : null}
           {tab === "sistema" ? (
@@ -162,6 +162,14 @@ function Ajustes() {
                         receipts: state.receipts,
                         items: state.items,
                         stockMoves: state.stockMoves,
+                        recipes: state.recipes,
+                        patients: state.patients,
+                        columns: state.columns,
+                        budgets: state.budgets,
+                        sessions: state.sessions,
+                        batches: state.batches,
+                        users: state.users,
+                        closedThrough: state.closedThrough,
                       };
                       const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
                       const url = URL.createObjectURL(blob);
