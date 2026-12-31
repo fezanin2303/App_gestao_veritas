@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { Shell } from "@/components/shell";
 import { TODAY, fiscalOf, money, partnerDraws, periodMovements, sorted, yearMovements } from "@/lib/finance/data";
 import { useFinance } from "@/lib/finance/store";
@@ -12,6 +13,10 @@ function Lucro() {
   const period = useFinance((state) => state.period);
   const openLaunch = useFinance((state) => state.openLaunch);
   const openEditor = useFinance((state) => state.openEditor);
+  const closedThrough = useFinance((state) => state.closedThrough);
+  const closeMonth = useFinance((state) => state.closeMonth);
+  const reopenMonth = useFinance((state) => state.reopenMonth);
+  const [ym, setYm] = useState(TODAY.slice(0, 7));
   const year = fiscalOf(yearMovements(movements));
   const slice = fiscalOf(periodMovements(movements, period));
   const draws = partnerDraws(yearMovements(movements), partners, year.lucro);
@@ -38,6 +43,21 @@ function Lucro() {
       <p className="mt-3 text-sm text-muted">
         No recorte do topo: lucro {money(slice.lucro)} e retiradas {money(slice.retiradas)}.
       </p>
+      <section className="mt-3 flex flex-wrap items-end gap-2 rounded-2xl border border-line bg-panel p-4">
+        <label className="text-xs text-muted">
+          Fechar mês
+          <input className="mt-1 block h-11 rounded-xl border border-line px-3 text-sm text-fg" type="month" value={ym} onChange={(event) => setYm(event.target.value)} />
+        </label>
+        <button type="button" onClick={() => closeMonth(ym)} className="h-11 rounded-xl bg-fg px-4 text-sm font-semibold text-white">
+          Fechar
+        </button>
+        {closedThrough ? (
+          <button type="button" onClick={reopenMonth} className="h-11 rounded-xl border border-line px-4 text-sm">
+            Reabrir
+          </button>
+        ) : null}
+        <p className="w-full text-sm text-muted">{closedThrough ? `A secretária vê até ${closedThrough}, mas não altera.` : "Nenhum mês fechado. A secretária ainda pode corrigir lançamentos antigos."}</p>
+      </section>
       <section className="mt-3 overflow-hidden rounded-2xl border border-line bg-panel">
         <div className="flex items-center justify-between gap-3 px-5 py-4">
           <h2 className="text-lg font-semibold text-fg">Sócios</h2>

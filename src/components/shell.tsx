@@ -68,6 +68,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const users = useFinance((state) => state.users);
   const sessionUserId = useFinance((state) => state.sessionUserId);
   const who = users.find((item) => item.id === sessionUserId);
+  const closedThrough = useFinance((state) => state.closedThrough);
   const setPeriod = useFinance((state) => state.setPeriod);
   const openLaunch = useFinance((state) => state.openLaunch);
   const [menu, setMenu] = useState(false);
@@ -102,6 +103,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <p className="text-xs text-muted">Consultório Vanessa Klein · {ROLE_LABEL[role]}</p>
                 <h1 className="text-3xl text-fg">{title}</h1>
                 <p className="text-sm text-muted">{range.label}</p>
+                {closedThrough ? <p className="text-sm text-muted">Fechado até {closedThrough}. A secretária vê, mas não altera.</p> : null}
               </div>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">

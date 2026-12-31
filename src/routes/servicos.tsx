@@ -90,7 +90,72 @@ function Servicos() {
           </tbody>
         </table>
       </div>
+      <Recipes />
     </Shell>
+  );
+}
+
+function Recipes() {
+  const services = useFinance((state) => state.services);
+  const items = useFinance((state) => state.items);
+  const recipes = useFinance((state) => state.recipes);
+  const saveRecipe = useFinance((state) => state.saveRecipe);
+  const removeRecipe = useFinance((state) => state.removeRecipe);
+  const [serviceId, setServiceId] = useState(services[0]?.id ?? "");
+  const [itemId, setItemId] = useState(items[0]?.id ?? "");
+  const [qty, setQty] = useState("1");
+  return (
+    <section className="mt-4 rounded-2xl border border-line bg-panel p-4">
+      <h2 className="text-sm font-semibold text-fg">O que cada serviço tira do estoque</h2>
+      <p className="mt-1 max-w-2xl text-sm text-muted">Quando a sessão entra no caixa, esses itens saem sozinhos. Labioplastia e consulta usam listas diferentes.</p>
+      <ul className="mt-3 divide-y divide-line">
+        {recipes.length === 0 ? <li className="py-2 text-sm text-muted">Nada ligado ainda.</li> : null}
+        {recipes.map((recipe) => (
+          <li key={recipe.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+            <span>
+              {services.find((item) => item.id === recipe.serviceId)?.name ?? "Serviço"} · {items.find((item) => item.id === recipe.itemId)?.name ?? "Item"} · {recipe.qty}
+            </span>
+            <button type="button" className="text-muted" onClick={() => removeRecipe(recipe.id)}>
+              Tirar
+            </button>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="mt-3 grid gap-2 sm:grid-cols-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const amount = parseAmount(qty);
+          if (!serviceId || !itemId || amount == null || amount <= 0) {
+            toast.error("Escolha o serviço, o item e a quantidade.");
+            return;
+          }
+          saveRecipe({ id: newId("rec"), serviceId, itemId, qty: amount });
+          setQty("1");
+        }}
+      >
+        <select className="h-11 rounded-xl border border-line bg-white px-3 text-sm" value={serviceId} onChange={(event) => setServiceId(event.target.value)}>
+          <option value="">Serviço</option>
+          {services.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+        <select className="h-11 rounded-xl border border-line bg-white px-3 text-sm" value={itemId} onChange={(event) => setItemId(event.target.value)}>
+          <option value="">Item do estoque</option>
+          {items.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+        <input className="h-11 rounded-xl border border-line bg-white px-3 text-sm" inputMode="decimal" value={qty} onChange={(event) => setQty(event.target.value)} />
+        <button type="submit" className="h-11 rounded-xl bg-fg text-sm font-semibold text-white">
+          Ligar
+        </button>
+      </form>
+    </section>
   );
 }
 

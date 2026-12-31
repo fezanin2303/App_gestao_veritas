@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 import { BalanceChart } from "@/components/charts";
 import { MovementList } from "@/components/movements";
 import { Shell } from "@/components/shell";
-import { accountBalance, balanceSeries, billsMonth, formatDay, formatMoneyInput, labelOf, money, netOf, pendingReceipts, periodMovements, scheduledBills, sorted } from "@/lib/finance/data";
+import { TODAY, accountBalance, balanceSeries, billsMonth, formatDay, formatMoneyInput, glosaOf, labelOf, money, netOf, parseAmount, pendingReceipts, periodMovements, scheduledBills, sorted } from "@/lib/finance/data";
 import { useFinance, type LaunchPreset } from "@/lib/finance/store";
 
 export const Route = createFileRoute("/caixa")({ component: Caixa });
@@ -17,7 +18,13 @@ function Caixa() {
   const openEditor = useFinance((state) => state.openEditor);
   const openLaunch = useFinance((state) => state.openLaunch);
   const settleMovement = useFinance((state) => state.settleMovement);
+  const settleBatch = useFinance((state) => state.settleBatch);
+  const payers = useFinance((state) => state.payers);
   const bills = useFinance((state) => state.bills);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [deposit, setDeposit] = useState("");
+  const [depositAccount, setDepositAccount] = useState("");
+  const [depositAt, setDepositAt] = useState(TODAY);
   const [flow, setFlow] = useState<Flow>("all");
   const [account, setAccount] = useState("all");
   const [query, setQuery] = useState("");
@@ -26,6 +33,9 @@ function Caixa() {
   const series = useMemo(() => balanceSeries(periodMovements(movements, period), accounts), [movements, period, accounts]);
   const waiting = pendingReceipts(movements);
   const waitingNet = waiting.reduce((sum, item) => sum + netOf(item), 0);
+  const chosen = waiting.filter((item) => picked.includes(item.id));
+  const expected = chosen.reduce((sum, item) => sum + item.amount, 0);
+  const landed = parseAmount(deposit);
   const total = accounts.reduce((sum, item) => sum + accountBalance(item.id, movements, accounts), 0);
   const items = useMemo(() => {
     const needle = query.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -78,19 +88,79 @@ function Caixa() {
         <ul>
           {waiting.map((item) => (
             <li key={item.id} className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
-              <span>
-                <span className="block text-sm text-fg">{item.description}</span>
-                <span className="text-xs text-muted">
-                  {formatDay(item.settleAt || item.at)} · {money(item.amount)}
-                  {item.fee ? ` − taxa ${money(item.fee)}` : ""} · líquido {money(netOf(item))}
+              <label className="flex min-w-0 items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={picked.includes(item.id)}
+                  onChange={() => setPicked((current) => (current.includes(item.id) ? current.filter((id) => id !== item.id) : [...current, item.id]))}
+                />
+                <span>
+                  <span className="block text-sm text-fg">{item.description}</span>
+                  <span className="text-xs text-muted">
+                    {formatDay(item.settleAt || item.at)} · {labelOf(payers, item.payerId)} · cobrado {money(item.billed || item.amount)}
+                    {item.fee ? ` − taxa ${money(item.fee)}` : ""} · previsto {money(item.amount)}
+                    {glosaOf(item) > 0 ? ` · glosa ${money(glosaOf(item))}` : ""}
+                    {item.nfNumber ? ` · NF ${item.nfNumber}` : ""}
+                  </span>
                 </span>
-              </span>
-              <button type="button" onClick={() => settleMovement(item.id)} className="h-10 shrink-0 rounded-xl bg-mint px-3 text-sm font-semibold text-white">
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const error = settleMovement(item.id);
+                  if (error) toast.error(error);
+                }}
+                className="h-10 shrink-0 rounded-xl bg-mint px-3 text-sm font-semibold text-white"
+              >
                 Recebido
               </button>
             </li>
           ))}
         </ul>
+        {chosen.length > 0 ? (
+          <form
+            className="grid gap-2 border-t border-line bg-panel-2 p-4 sm:grid-cols-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (landed == null || !depositAccount) {
+                toast.error("Informe a conta e o valor que caiu.");
+                return;
+              }
+              const error = settleBatch({
+                movementIds: chosen.map((item) => item.id),
+                amount: landed,
+                accountId: depositAccount,
+                at: depositAt,
+                payerId: chosen[0]?.payerId ?? "",
+                note: `Lote ${labelOf(payers, chosen[0]?.payerId ?? "")}`,
+              });
+              if (error) toast.error(error);
+              else {
+                setPicked([]);
+                setDeposit("");
+              }
+            }}
+          >
+            <select className="h-11 rounded-xl border border-line bg-white px-3 text-sm" value={depositAccount} onChange={(event) => setDepositAccount(event.target.value)} required>
+              <option value="">Conta que recebeu</option>
+              {accounts.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+            <input className="h-11 rounded-xl border border-line bg-white px-3 text-sm" type="date" value={depositAt} onChange={(event) => setDepositAt(event.target.value)} required />
+            <input className="h-11 rounded-xl border border-line bg-white px-3 text-sm" inputMode="decimal" value={deposit} onChange={(event) => setDeposit(event.target.value)} placeholder="Valor que caiu" required />
+            <button type="submit" className="h-11 rounded-xl bg-fg text-sm font-semibold text-white">
+              Receber lote
+            </button>
+            <p className="sm:col-span-4 text-xs text-muted">
+              {chosen.length} itens · previsto {money(expected)}
+              {landed != null ? ` · glosa ${money(Math.max(0, Math.round((expected - landed) * 100) / 100))}` : ""}. A diferença fica registrada em cada consulta.
+            </p>
+          </form>
+        ) : null}
       </section>
       {month ? (
         <section className="mb-4 overflow-hidden rounded-2xl border border-line">

@@ -2,18 +2,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Shell } from "@/components/shell";
+import { UserAdmin } from "@/components/access";
 import { APP_VERSION, versionBehind, type ReleaseManifest } from "@/lib/finance/release";
 import { baixarCopia, instalarAtualizacao } from "@/lib/finance/atualizar";
 import { CLINIC_DB_NAME } from "@/lib/clinic/db";
 import { CLOUD, loadSession, mirrorCloud, probeCloud, signInCloud, signOutCloud, type CloudProbe } from "@/lib/clinic/nuvem";
-import { ROLE_LABEL, canExport, labelOf, money, type Role } from "@/lib/finance/data";
+import { ROLE_LABEL, canExport, labelOf, money } from "@/lib/finance/data";
 import { useFinance, type BackupPayload, type EditorKind } from "@/lib/finance/store";
 
 export const Route = createFileRoute("/ajustes")({ component: Ajustes });
 
 function Ajustes() {
   const role = useFinance((state) => state.role);
-  const setRole = useFinance((state) => state.setRole);
   const movements = useFinance((state) => state.movements);
   const accounts = useFinance((state) => state.accounts);
   const categories = useFinance((state) => state.categories);
@@ -103,14 +103,14 @@ function Ajustes() {
           {tab === "sistema" ? (
             <div className="space-y-3">
               <div>
-                <p className="text-sm text-muted">Quem está usando agora: {ROLE_LABEL[role]}. Isso só muda a tela deste computador.</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {(["secretaria", "gestor", "admin"] as Role[]).map((item) => (
-                    <button key={item} type="button" onClick={() => setRole(item)} className={"h-10 rounded-xl px-3 text-sm " + (role === item ? "bg-mint text-white" : "border border-line")}>
-                      {ROLE_LABEL[item]}
-                    </button>
-                  ))}
-                </div>
+                <p className="text-sm text-muted">Quem está usando agora: {ROLE_LABEL[role]}.</p>
+                {role === "admin" ? (
+                  <div className="mt-3">
+                    <UserAdmin />
+                  </div>
+                ) : (
+                  <p className="mt-2 text-sm text-muted">Só o admin cria usuário e senha.</p>
+                )}
               </div>
               <div className="border-t border-line pt-3">
                 <h2 className="text-lg font-semibold text-fg">Instalação</h2>

@@ -424,6 +424,11 @@ export function LaunchDialog() {
               ))}
             </div>
           ) : null}
+          {draft.mode === "in" && draft.nf === "emitida" ? (
+            <Field label="Número da nota">
+              <input className={field} value={draft.nfNumber ?? ""} onChange={(event) => patch({ nfNumber: event.target.value })} placeholder="Ex. 1542" />
+            </Field>
+          ) : null}
           {draft.mode !== "in" && amount != null && nextBalance < 0 ? <p className="text-sm text-clay">A conta fica negativa depois deste lançamento.</p> : null}
           {!editing ? (
             <label className="flex h-11 items-center gap-3 text-sm text-muted">
