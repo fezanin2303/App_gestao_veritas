@@ -1,32 +1,32 @@
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap");
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #ffffff;
+  --color-ink: #e4e4e4;
   --color-panel: #ffffff;
-  --color-panel-2: #f4f4f4;
-  --color-line: #e6e6e6;
+  --color-panel-2: #f3f3f3;
+  --color-line: #c8c8c8;
   --color-fg: #000000;
   --color-muted: #3a3a3a;
   --color-mint: #8c031c;
   --color-mint-ink: #ffffff;
   --color-clay: #8c031c;
   --color-clay-ink: #ffffff;
-  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "IBM Plex Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background: #ffffff;
+    background: #e4e4e4;
     color: #000000;
     -webkit-font-smoothing: antialiased;
   }
 
   body {
     min-height: 100vh;
-    background: #ffffff;
+    background: #e4e4e4;
     color: #000000;
   }
 
@@ -35,7 +35,7 @@
   h3 {
     font-family: var(--font-sans);
     font-weight: 600;
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
     text-wrap: balance;
   }
 
@@ -50,7 +50,7 @@
 
   :focus-visible {
     outline: 2px solid #8c031c;
-    outline-offset: 2px;
+    outline-offset: 1px;
   }
 
   input,
@@ -63,5 +63,58 @@
 
   ::placeholder {
     color: #5c5c5c;
+  }
+}
+
+main .rounded-2xl,
+main .rounded-xl,
+main .rounded-lg {
+  border-radius: 2px;
+}
+
+main .text-4xl {
+  font-size: 1.35rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+main .text-3xl {
+  font-size: 1.15rem;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+main .p-5 {
+  padding: 0.7rem 0.8rem;
+}
+
+.erp-window {
+  border: 1px solid #c8c8c8;
+  background: #ffffff;
+}
+
+.erp-caption {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  border-bottom: 1px solid #c8c8c8;
+  background: #f3f3f3;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-sheet,
+  .print-sheet * {
+    visibility: visible;
+  }
+  .print-sheet {
+    position: absolute;
+    inset: 0;
+    background: white;
   }
 }

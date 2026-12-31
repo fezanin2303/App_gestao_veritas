@@ -10,72 +10,52 @@ export function MovementList({ items, empty }: { items: Movement[]; empty: strin
     return <p className="rounded-2xl border border-line bg-panel px-4 py-8 text-sm text-muted">{empty}</p>;
   }
   return (
-    <>
-      <ul className="flex flex-col gap-2 md:hidden">
-        {items.map((item) => (
-          <li key={item.id} className="rounded-2xl border border-line bg-panel p-4">
-            <button type="button" onClick={() => openLaunch({ editId: item.id })} className="w-full text-left">
-              <span className="flex items-start justify-between gap-3">
-                <span>
-                  <span className="block text-xs text-muted">
-                    {formatDay(item.at)} · {item.time} · Editar
-                  </span>
-                  <History item={item} methods={methods} accounts={accounts} />
-                </span>
+    <div className="overflow-x-auto border border-line bg-white">
+      <table className="w-full min-w-[720px] text-xs">
+        <thead className="bg-panel-2 text-left text-[11px] text-muted">
+          <tr>
+            <th className="px-2 py-1.5 font-medium">Quando</th>
+            <th className="px-2 py-1.5 font-medium">Histórico</th>
+            <th className="px-2 py-1.5 font-medium">Conta</th>
+            <th className="px-2 py-1.5 font-medium">Nota</th>
+            <th className="px-2 py-1.5 text-right font-medium">Valor</th>
+            <th className="px-2 py-1.5 text-right font-medium"> </th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={item.id} className="border-t border-line odd:bg-white even:bg-[#fafafa]">
+              <td className="px-2 py-1.5 align-top whitespace-nowrap">
+                <span className="tabular-nums">{formatDay(item.at)}</span>
+                <span className="ml-1 text-muted">{item.time}</span>
+              </td>
+              <td className="px-2 py-1.5">
+                <History item={item} methods={methods} accounts={accounts} />
+              </td>
+              <td className="px-2 py-1.5 text-muted">{labelOf(accounts, item.accountId)}</td>
+              <td className="px-2 py-1.5">
+                <NfField item={item} onChange={setNf} />
+              </td>
+              <td className="px-2 py-1.5 text-right">
                 <Amount item={item} />
-              </span>
-            </button>
-            <NfField item={item} onChange={setNf} />
-          </li>
-        ))}
-      </ul>
-      <div className="hidden overflow-hidden rounded-2xl border border-line md:block">
-        <table className="w-full text-sm">
-          <thead className="bg-panel text-left text-xs text-muted">
-            <tr>
-              <th className="px-4 py-3 font-medium">Quando</th>
-              <th className="px-4 py-3 font-medium">Histórico</th>
-              <th className="px-4 py-3 font-medium">Conta</th>
-              <th className="px-4 py-3 font-medium">Nota</th>
-              <th className="px-4 py-3 text-right font-medium">Valor</th>
-              <th className="px-4 py-3 text-right font-medium"> </th>
+              </td>
+              <td className="px-2 py-1.5 text-right">
+                <button type="button" onClick={() => openLaunch({ editId: item.id })} className="text-xs text-fg underline-offset-2 hover:underline">
+                  Abrir
+                </button>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.id} className="border-t border-line bg-ink">
-                <td className="px-4 py-3 align-top">
-                  <span className="block tabular-nums text-fg">{formatDay(item.at)}</span>
-                  <span className="text-xs text-muted">{item.time}</span>
-                </td>
-                <td className="px-4 py-3">
-                  <History item={item} methods={methods} accounts={accounts} />
-                </td>
-                <td className="px-4 py-3 text-muted">{labelOf(accounts, item.accountId)}</td>
-                <td className="px-4 py-3">
-                  <NfField item={item} onChange={setNf} />
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <Amount item={item} />
-                </td>
-                <td className="px-4 py-3 text-right">
-                  <button type="button" onClick={() => openLaunch({ editId: item.id })} className="h-10 text-sm text-fg">
-                    Editar
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
 function NfField({ item, onChange }: { item: Movement; onChange: (id: string, nf: NfStatus) => void }) {
   if (item.direction !== "in" || item.nature === "transferencia") return <span className="text-xs text-muted">—</span>;
   return (
-    <select value={item.nf} onChange={(event) => onChange(item.id, event.target.value as NfStatus)} className="mt-3 h-10 rounded-xl border border-line bg-white px-2 text-sm md:mt-0" aria-label="Nota fiscal">
+    <select value={item.nf} onChange={(event) => onChange(item.id, event.target.value as NfStatus)} className="h-6 border border-line bg-white px-1 text-[11px]" aria-label="Nota fiscal">
       <option value="nao">Não se aplica</option>
       <option value="pendente">Sem nota</option>
       <option value="emitida">Emitida</option>

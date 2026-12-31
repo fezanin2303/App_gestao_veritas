@@ -118,12 +118,16 @@ export function UserAdmin() {
 
 function Screen({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white px-4">
-      <div className="w-full max-w-sm">
-        <img src="/logo-vanessa.svg" alt="Vanessa Klein" className="mb-6 h-12" />
-        <h1 className="text-3xl text-fg">{title}</h1>
-        <p className="mt-2 mb-5 text-sm text-muted">{text}</p>
-        {children}
+    <div className="flex min-h-screen items-center justify-center bg-[#e4e4e4] px-4">
+      <div className="w-full max-w-sm border border-line bg-white">
+        <div className="flex h-9 items-center bg-mint px-3">
+          <span className="text-xs font-semibold text-white">Fluxo</span>
+        </div>
+        <div className="p-4">
+          <h1 className="text-sm font-semibold text-fg">{title}</h1>
+          <p className="mt-1 mb-4 text-xs text-muted">{text}</p>
+          {children}
+        </div>
       </div>
     </div>
   );

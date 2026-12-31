@@ -25,7 +25,7 @@ export function ChipUpdate() {
           toast.success(mode === "windows" ? "Cópia salva. O Fluxo vai fechar e instalar a tag nova. O caixa fica neste computador." : partial ? "Cópia salva. Baixe o pacote da tag no GitHub." : "Cópia salva. Baixe o setup da tag no GitHub.");
         });
       }}
-      className="h-11 shrink-0 rounded-xl border border-line bg-panel px-3 text-left text-sm text-fg"
+      className="h-7 shrink-0 border border-line bg-white px-2 text-left text-xs text-fg"
     >
       {partial ? `Atualização parcial ${manifest.version}` : `Atualizar para ${manifest.version}`}
     </button>

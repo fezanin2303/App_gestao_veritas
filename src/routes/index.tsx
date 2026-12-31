@@ -44,47 +44,50 @@ function Home() {
           </div>
         </section>
       ) : null}
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <Metric label="Em caixa" value={money(saldo)} hint={formatLong(TODAY)} negative={saldo < 0} />
-        <Metric label="Entradas" value={money(flow.entradas)} hint="No período escolhido" />
-        <Metric label="Contas pagas" value={money(flow.despesas)} hint="Sem contar retirada de sócio" negative={flow.despesas > 0} />
-        <Metric label="Após retiradas" value={money(year.aposRetiradas)} hint={`Ano · lucro ${money(year.lucro)} · retiradas ${money(year.retiradas)}`} negative={year.aposRetiradas < 0} />
-        <Metric label="A receber" value={money(waitingNet)} hint="Líquido, ainda não caiu na conta" />
+      <section className="erp-window">
+        <header className="erp-caption">Indicadores do período</header>
+        <div className="grid grid-cols-2 divide-x divide-y divide-line lg:grid-cols-5 lg:divide-y-0">
+          <Metric label="Em caixa" value={money(saldo)} hint={formatLong(TODAY)} negative={saldo < 0} />
+          <Metric label="Entradas" value={money(flow.entradas)} hint="No período" />
+          <Metric label="Contas pagas" value={money(flow.despesas)} hint="Sem retirada de sócio" negative={flow.despesas > 0} />
+          <Metric label="Após retiradas" value={money(year.aposRetiradas)} hint={`Ano · lucro ${money(year.lucro)}`} negative={year.aposRetiradas < 0} />
+          <Metric label="A receber" value={money(waitingNet)} hint="Líquido, ainda não caiu" />
+        </div>
       </section>
-      <section className="mt-3 grid gap-3 lg:grid-cols-2">
-        <article className="rounded-2xl border border-line bg-panel p-5">
-          <h2 className="text-lg font-semibold text-fg">Fluxo do período</h2>
-          <p className="mb-2 text-sm text-muted">Preto é entrada. Vinho é conta paga. Retirada de sócio fica de fora.</p>
-          <FlowChart rows={chart} />
+      <section className="mt-2 grid gap-2 lg:grid-cols-2">
+        <article className="erp-window">
+          <header className="erp-caption">Fluxo do período</header>
+          <div className="p-2">
+            <FlowChart rows={chart} />
+          </div>
         </article>
-        <article className="rounded-2xl border border-line bg-panel p-5">
-          <h2 className="text-lg font-semibold text-fg">Mês a mês</h2>
-          <p className="mb-2 text-sm text-muted">A linha é o que sobra depois das contas e das retiradas.</p>
-          <MonthChart rows={months} />
+        <article className="erp-window">
+          <header className="erp-caption">Mês a mês</header>
+          <div className="p-2">
+            <MonthChart rows={months} />
+          </div>
         </article>
       </section>
-      <section className="mt-3 grid gap-3 lg:grid-cols-5">
-        <article className="rounded-2xl border border-line bg-panel p-5 lg:col-span-3">
-          <h2 className="text-lg font-semibold text-fg">Para onde saiu</h2>
-          {slices.length === 0 ? <p className="mt-6 text-sm text-muted">Nenhuma conta paga neste período.</p> : null}
-          <ul className="mt-4 space-y-3">
-            {slices.slice(0, 6).map((slice) => (
-              <li key={slice.id}>
-                <div className="mb-1 flex justify-between text-sm">
-                  <span className="text-fg">{slice.name}</span>
-                  <span className="tabular-nums text-fg">{money(slice.value)}</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-panel-2">
-                  <div className="h-full rounded-full bg-clay" style={{ width: `${Math.max(6, (slice.value / maxSlice) * 100)}%` }} />
-                </div>
+      <section className="mt-2 grid gap-2 lg:grid-cols-5">
+        <article className="erp-window lg:col-span-3">
+          <header className="erp-caption">Saídas por categoria</header>
+          {slices.length === 0 ? <p className="px-2 py-4 text-xs text-muted">Nenhuma conta paga neste período.</p> : null}
+          <ul>
+            {slices.slice(0, 8).map((slice) => (
+              <li key={slice.id} className="grid grid-cols-[1fr_auto] items-center gap-3 border-t border-line px-2 py-1.5 text-xs">
+                <span className="truncate">{slice.name}</span>
+                <span className="tabular-nums">{money(slice.value)}</span>
+                <span className="col-span-2 h-1 bg-panel-2">
+                  <span className="block h-1 bg-mint" style={{ width: `${Math.max(4, (slice.value / maxSlice) * 100)}%` }} />
+                </span>
               </li>
             ))}
           </ul>
         </article>
-        <article className="rounded-2xl border border-line bg-panel p-5 lg:col-span-2">
-          <h2 className="text-lg font-semibold text-fg">Espécie sem nota</h2>
-          <p className={"mt-4 text-3xl font-semibold tabular-nums " + (pendingSum > 0 ? "text-clay" : "text-fg")}>{money(pendingSum)}</p>
-          <p className="mt-2 text-sm text-muted">Dinheiro em espécie que ainda não foi declarado. No caixa, filtre Sem nota e marque Emitida na linha.</p>
+        <article className="erp-window lg:col-span-2">
+          <header className="erp-caption">Espécie sem nota</header>
+          <p className={"px-2 pt-3 text-lg font-semibold tabular-nums " + (pendingSum > 0 ? "text-clay" : "text-fg")}>{money(pendingSum)}</p>
+          <p className="px-2 py-2 text-xs text-muted">Dinheiro ainda não declarado. No caixa, filtre Sem nota.</p>
         </article>
       </section>
     </Shell>
@@ -93,10 +96,10 @@ function Home() {
 
 function Metric({ label, value, hint, negative }: { label: string; value: string; hint: string; negative?: boolean }) {
   return (
-    <article className="rounded-2xl border border-line bg-panel p-5">
-      <p className="text-sm text-muted">{label}</p>
-      <p className={"mt-2 text-3xl font-semibold tabular-nums " + (negative ? "text-clay" : "text-fg")}>{value}</p>
-      <p className="mt-2 text-xs text-muted">{hint}</p>
-    </article>
+    <div className="px-2 py-2">
+      <p className="text-[11px] text-muted">{label}</p>
+      <p className={"text-sm font-semibold tabular-nums " + (negative ? "text-clay" : "text-fg")}>{value}</p>
+      <p className="truncate text-[11px] text-muted">{hint}</p>
+    </div>
   );
 }
