@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ArrowLeftRight, CalendarRange, Landmark, LayoutDashboard, Package, PieChart, Scale, ScrollText, Settings, Stethoscope, UserRound } from "lucide-react";
+import { ArrowLeftRight, CalendarRange, Landmark, LayoutDashboard, LogOut, Package, PieChart, Scale, ScrollText, Settings, Stethoscope, UserRound } from "lucide-react";
 import { RecordEditor } from "@/components/editor";
 import { AccessGate } from "@/components/access";
 import { ChipUpdate } from "@/components/chip-update";
@@ -31,8 +31,6 @@ const TITLES: Record<string, string> = {
   "/caixa": "Caixa",
   "/lucro": "Lucro e retiradas",
   "/inventario": "Inventário",
-  "/notas": "Notas fiscais",
-  "/mes": "Mês a mês",
   "/contas": "Contas",
   "/servicos": "Serviços e convênios",
   "/relatorios": "Relatórios",
@@ -40,42 +38,33 @@ const TITLES: Record<string, string> = {
   "/ajustes": "Cadastros",
 };
 
-function NavLinks({ path, role, compact }: { path: string; role: Role; compact?: boolean }) {
+function NavLinks({ path, role }: { path: string; role: Role }) {
   const visible = NAV.filter((item) => canOpen(role, item.to));
-  if (compact) {
-    return (
-      <nav className="flex gap-1 overflow-x-auto">
-        {visible.map((item) => {
-          const active = path === item.to;
-          const Icon = item.icon;
-          return (
-            <Link key={item.to} to={item.to} className={"flex h-8 shrink-0 items-center gap-1.5 px-2 text-xs " + (active ? "bg-mint text-white" : "text-fg hover:bg-panel-2")}>
-              <Icon className="size-3.5" aria-hidden="true" />
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
-    );
-  }
   return (
-    <nav>
+    <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-2 py-3">
       {GROUPS.map((group) => {
         const items = visible.filter((item) => item.group === group);
         if (items.length === 0) return null;
         return (
-          <div key={group} className="mb-2">
-            <p className="px-2 py-1 text-[10px] font-semibold tracking-wide text-muted uppercase">{group}</p>
-            {items.map((item) => {
-              const active = path === item.to;
-              const Icon = item.icon;
-              return (
-                <Link key={item.to} to={item.to} className={"flex h-7 items-center gap-2 border-l-2 px-2 text-xs " + (active ? "border-mint bg-white font-semibold text-fg" : "border-transparent text-fg hover:bg-white")}>
-                  <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-                  {item.label}
-                </Link>
-              );
-            })}
+          <div key={group}>
+            <p className="hidden px-3 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase md:block">{group}</p>
+            <div className="flex flex-col gap-0.5">
+              {items.map((item) => {
+                const active = path === item.to;
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    title={item.label}
+                    className={"flex h-10 items-center justify-center gap-2.5 rounded-xl px-2 text-sm md:justify-start md:px-3 " + (active ? "bg-mint font-medium text-white" : "text-fg hover:bg-panel-2")}
+                  >
+                    <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="hidden md:inline">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         );
       })}
@@ -100,55 +89,49 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <AccessGate>
-      <div className="flex h-screen flex-col bg-[#e4e4e4] text-fg">
-        <header className="flex h-9 shrink-0 items-center gap-3 bg-mint px-3 text-white">
-          <img src="/logo-vanessa.svg" alt="" className="h-5 brightness-0 invert" />
-          <span className="text-xs font-semibold">Fluxo</span>
-          <span className="hidden text-[11px] text-white/80 sm:inline">Consultório Vanessa Klein</span>
-          <span className="flex-1" />
-          <span className="truncate text-[11px]">{userLabel}</span>
-          <button type="button" onClick={logout} className="text-[11px] underline-offset-2 hover:underline">
-            Sair
-          </button>
-        </header>
-        <div className="flex min-h-0 flex-1">
-          <aside className="hidden w-52 shrink-0 flex-col border-r border-line bg-[#f4f4f4] md:flex">
-            <div className="flex-1 overflow-y-auto py-2">
-              <NavLinks path={path} role={role} />
+      <div className="flex h-screen bg-[#f3f3f3] text-fg">
+        <aside className="flex w-16 shrink-0 flex-col border-r border-line bg-white md:w-60">
+          <div className="flex h-16 items-center justify-center border-b border-line px-3 md:justify-start">
+            <span className="text-sm font-semibold text-mint md:hidden">F</span>
+            <img src="/logo-vanessa.svg" alt="Vanessa Klein" className="hidden h-7 w-auto md:block" />
+          </div>
+          <NavLinks path={path} role={role} />
+          <div className="border-t border-line p-2">
+            <p className="hidden truncate px-3 text-xs text-muted md:block">{userLabel} · {ROLE_LABEL[role]}</p>
+            <button type="button" onClick={logout} className="mt-1 flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm hover:bg-panel-2 md:justify-start md:px-3" title="Sair">
+              <LogOut className="size-4" />
+              <span className="hidden md:inline">Sair</span>
+            </button>
+          </div>
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex shrink-0 flex-col gap-3 border-b border-line bg-white px-4 py-3 sm:flex-row sm:items-center">
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+              <p className="text-xs text-muted">{range.label}{closedThrough ? ` · fechado até ${closedThrough}` : ""}</p>
             </div>
-          </aside>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-white px-2">
-              <h1 className="shrink-0 text-sm font-semibold">{title}</h1>
-              <span className="hidden truncate text-xs text-muted sm:inline">{range.label}</span>
-              {closedThrough ? <span className="hidden truncate text-xs text-muted lg:inline">Fechado até {closedThrough}</span> : null}
-              <span className="flex-1" />
-              <select className="h-7 border border-line bg-white px-1 text-xs" value={period} onChange={(event) => setPeriod(event.target.value as Period)} aria-label="Período">
+            <div className="flex flex-1 items-center gap-2 sm:justify-end">
+              <div className="flex gap-0.5 overflow-x-auto rounded-xl bg-panel-2 p-1">
                 {PERIODS.map((item) => (
-                  <option key={item.id} value={item.id}>
+                  <button key={item.id} type="button" onClick={() => setPeriod(item.id as Period)} className={"h-8 shrink-0 rounded-lg px-2.5 text-xs font-medium " + (period === item.id ? "bg-white text-fg shadow-sm" : "text-muted")}>
                     {item.label}
-                  </option>
+                  </button>
                 ))}
-              </select>
+              </div>
               <ChipUpdate />
-              <button type="button" onClick={() => openLaunch()} className="h-7 shrink-0 bg-mint px-3 text-xs font-semibold text-white">
-                Novo lançamento
+              <button type="button" onClick={() => openLaunch()} className="h-9 shrink-0 rounded-xl bg-mint px-3 text-sm font-semibold text-white">
+                Lançar
               </button>
             </div>
-            <div className="shrink-0 border-b border-line bg-[#f7f7f7] px-1 py-1 md:hidden">
-              <NavLinks path={path} role={role} compact />
-            </div>
-            <main className="min-h-0 flex-1 overflow-auto p-2">
-              {canOpen(role, path) ? children : <p className="text-xs text-muted">Este perfil não abre este módulo.</p>}
-            </main>
-            <footer className="flex h-6 shrink-0 items-center gap-3 border-t border-line bg-[#f3f3f3] px-2 text-[11px] text-muted">
-              <span>{userLabel}</span>
-              <span>{ROLE_LABEL[role]}</span>
-              <span>{range.label}</span>
-              <span className="flex-1" />
-              <span>v{APP_VERSION}</span>
-            </footer>
-          </div>
+          </header>
+          <main className="min-h-0 flex-1 overflow-auto p-4">
+            {canOpen(role, path) ? children : <p className="text-sm text-muted">Este perfil não abre este módulo.</p>}
+          </main>
+          <footer className="flex h-7 shrink-0 items-center gap-3 border-t border-line bg-white px-4 text-[11px] text-muted">
+            <span>Consultório Vanessa Klein</span>
+            <span className="flex-1" />
+            <span>v{APP_VERSION}</span>
+          </footer>
         </div>
         <LaunchDialog />
         <RecordEditor />

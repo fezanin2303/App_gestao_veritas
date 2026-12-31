@@ -66,44 +66,6 @@
   }
 }
 
-main .rounded-2xl,
-main .rounded-xl,
-main .rounded-lg {
-  border-radius: 2px;
-}
-
-main .text-4xl {
-  font-size: 1.35rem;
-  line-height: 1.25;
-  letter-spacing: 0;
-}
-
-main .text-3xl {
-  font-size: 1.15rem;
-  line-height: 1.25;
-  letter-spacing: 0;
-}
-
-main .p-5 {
-  padding: 0.7rem 0.8rem;
-}
-
-.erp-window {
-  border: 1px solid #c8c8c8;
-  background: #ffffff;
-}
-
-.erp-caption {
-  display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 8px;
-  border-bottom: 1px solid #c8c8c8;
-  background: #f3f3f3;
-  font-size: 12px;
-  font-weight: 600;
-}
-
 @media print {
   body * {
     visibility: hidden;
