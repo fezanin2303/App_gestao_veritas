@@ -518,8 +518,9 @@ export function canExport(role: Role): boolean {
 
 export function canOpen(role: Role, path: string): boolean {
   if (role === "admin") return true;
-  if (path === "/ajustes") return false;
+  if (path === "/ajustes" || path === "/cadastros/usuarios") return false;
   if (role === "gestor") return true;
+  if (path.startsWith("/cadastros")) return false;
   return !["/lucro", "/relatorios", "/auditoria", "/servicos"].includes(path);
 }
 

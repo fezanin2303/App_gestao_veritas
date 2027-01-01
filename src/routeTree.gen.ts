@@ -22,6 +22,7 @@ import { Route as OrcamentosRouteImport } from './routes/orcamentos'
 import { Route as PacientesRouteImport } from './routes/pacientes'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as ServicosRouteImport } from './routes/servicos'
+import { Route as CadastrosTipoRouteImport } from './routes/cadastros.$tipo'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +89,11 @@ const ServicosRoute = ServicosRouteImport.update({
   path: '/servicos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CadastrosTipoRoute = CadastrosTipoRouteImport.update({
+  id: '/cadastros/$tipo',
+  path: '/cadastros/$tipo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/pacientes': typeof PacientesRoute
   '/relatorios': typeof RelatoriosRoute
   '/servicos': typeof ServicosRoute
+  '/cadastros/$tipo': typeof CadastrosTipoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +125,7 @@ export interface FileRoutesByTo {
   '/pacientes': typeof PacientesRoute
   '/relatorios': typeof RelatoriosRoute
   '/servicos': typeof ServicosRoute
+  '/cadastros/$tipo': typeof CadastrosTipoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/pacientes': typeof PacientesRoute
   '/relatorios': typeof RelatoriosRoute
   '/servicos': typeof ServicosRoute
+  '/cadastros/$tipo': typeof CadastrosTipoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +160,7 @@ export interface FileRouteTypes {
     | '/pacientes'
     | '/relatorios'
     | '/servicos'
+    | '/cadastros/$tipo'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/pacientes'
     | '/relatorios'
     | '/servicos'
+    | '/cadastros/$tipo'
   id:
     | '__root__'
     | '/'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/pacientes'
     | '/relatorios'
     | '/servicos'
+    | '/cadastros/$tipo'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +209,7 @@ export interface RootRouteChildren {
   PacientesRoute: typeof PacientesRoute
   RelatoriosRoute: typeof RelatoriosRoute
   ServicosRoute: typeof ServicosRoute
+  CadastrosTipoRoute: typeof CadastrosTipoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +305,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cadastros/$tipo': {
+      id: '/cadastros/$tipo'
+      path: '/cadastros/$tipo'
+      fullPath: '/cadastros/$tipo'
+      preLoaderRoute: typeof CadastrosTipoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -309,6 +329,7 @@ const rootRouteChildren: RootRouteChildren = {
   PacientesRoute: PacientesRoute,
   RelatoriosRoute: RelatoriosRoute,
   ServicosRoute: ServicosRoute,
+  CadastrosTipoRoute: CadastrosTipoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

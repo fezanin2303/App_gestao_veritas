@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ArrowLeftRight, CalendarRange, Landmark, LayoutDashboard, LogOut, Package, PieChart, Scale, ScrollText, Settings, Stethoscope, UserRound } from "lucide-react";
+import { LayoutDashboard, LogOut, Package, PieChart, Settings, UserRound } from "lucide-react";
+import { useState } from "react";
 import { RecordEditor } from "@/components/editor";
 import { AccessGate } from "@/components/access";
 import { ChipUpdate } from "@/components/chip-update";
@@ -8,21 +9,70 @@ import { PERIODS, ROLE_LABEL, canOpen, periodRange, type Period, type Role } fro
 import { APP_VERSION } from "@/lib/finance/release";
 import { useFinance } from "@/lib/finance/store";
 
-const NAV = [
-  { to: "/", label: "Visão geral", icon: LayoutDashboard, group: "Operação" },
-  { to: "/caixa", label: "Caixa", icon: ArrowLeftRight, group: "Operação" },
-  { to: "/contas", label: "Contas", icon: Landmark, group: "Operação" },
-  { to: "/lucro", label: "Lucro", icon: Scale, group: "Operação" },
-  { to: "/pacientes", label: "Clientes", icon: UserRound, group: "Comercial" },
-  { to: "/orcamentos", label: "Orçamentos", icon: CalendarRange, group: "Comercial" },
-  { to: "/servicos", label: "Serviços", icon: Stethoscope, group: "Comercial" },
-  { to: "/inventario", label: "Inventário", icon: Package, group: "Estoque" },
-  { to: "/relatorios", label: "Relatórios", icon: PieChart, group: "Gestão" },
-  { to: "/auditoria", label: "Auditoria", icon: ScrollText, group: "Gestão" },
-  { to: "/ajustes", label: "Cadastros", icon: Settings, group: "Gestão" },
-] as const;
+type StaticTo = "/" | "/caixa" | "/contas" | "/lucro" | "/pacientes" | "/orcamentos" | "/inventario" | "/relatorios" | "/auditoria" | "/ajustes";
+type Item = { label: string; to: StaticTo; tipo?: string };
 
-const GROUPS = ["Operação", "Comercial", "Estoque", "Gestão"] as const;
+const MENUS: Array<{ id: string; label: string; icon: typeof LayoutDashboard; items: Item[] }> = [
+  {
+    id: "operacao",
+    label: "Operação",
+    icon: LayoutDashboard,
+    items: [
+      { label: "Visão geral", to: "/" },
+      { label: "Caixa", to: "/caixa" },
+      { label: "Saldos", to: "/contas" },
+      { label: "Lucro", to: "/lucro" },
+    ],
+  },
+  {
+    id: "comercial",
+    label: "Comercial",
+    icon: UserRound,
+    items: [
+      { label: "Clientes", to: "/pacientes" },
+      { label: "Orçamentos", to: "/orcamentos" },
+    ],
+  },
+  {
+    id: "estoque",
+    label: "Estoque",
+    icon: Package,
+    items: [
+      { label: "Posição", to: "/inventario" },
+      { label: "Itens", to: "/inventario", tipo: "itens" },
+      { label: "Consumo", to: "/inventario", tipo: "consumo" },
+    ],
+  },
+  {
+    id: "cadastros",
+    label: "Cadastros",
+    icon: Settings,
+    items: [
+      { label: "Contas e caixas", to: "/caixa", tipo: "contas" },
+      { label: "Formas de pagamento", to: "/caixa", tipo: "formas" },
+      { label: "Categorias", to: "/caixa", tipo: "categorias" },
+      { label: "Subcategorias", to: "/caixa", tipo: "subcategorias" },
+      { label: "Serviços", to: "/caixa", tipo: "servicos" },
+      { label: "Planos de saúde", to: "/caixa", tipo: "planos" },
+      { label: "Tabela de preços", to: "/caixa", tipo: "precos" },
+      { label: "Centros de custo", to: "/caixa", tipo: "centros" },
+      { label: "Fornecedores", to: "/caixa", tipo: "fornecedores" },
+      { label: "Sócios", to: "/caixa", tipo: "socios" },
+      { label: "Contas fixas", to: "/caixa", tipo: "recorrentes" },
+    ],
+  },
+  {
+    id: "gestao",
+    label: "Gestão",
+    icon: PieChart,
+    items: [
+      { label: "Relatórios", to: "/relatorios" },
+      { label: "Auditoria", to: "/auditoria" },
+      { label: "Usuários", to: "/ajustes", tipo: "usuarios" },
+      { label: "Sistema", to: "/ajustes" },
+    ],
+  },
+];
 
 const TITLES: Record<string, string> = {
   "/": "Visão geral",
@@ -31,40 +81,74 @@ const TITLES: Record<string, string> = {
   "/caixa": "Caixa",
   "/lucro": "Lucro e retiradas",
   "/inventario": "Inventário",
-  "/contas": "Contas",
-  "/servicos": "Serviços e convênios",
+  "/contas": "Saldos",
   "/relatorios": "Relatórios",
   "/auditoria": "Auditoria",
-  "/ajustes": "Cadastros",
+  "/ajustes": "Sistema",
+  "/cadastros/contas": "Contas e caixas",
+  "/cadastros/formas": "Formas de pagamento",
+  "/cadastros/categorias": "Categorias",
+  "/cadastros/subcategorias": "Subcategorias",
+  "/cadastros/servicos": "Serviços",
+  "/cadastros/planos": "Planos de saúde",
+  "/cadastros/precos": "Tabela de preços",
+  "/cadastros/centros": "Centros de custo",
+  "/cadastros/fornecedores": "Fornecedores",
+  "/cadastros/socios": "Sócios",
+  "/cadastros/recorrentes": "Contas fixas",
+  "/cadastros/itens": "Itens de estoque",
+  "/cadastros/consumo": "Consumo do serviço",
+  "/cadastros/usuarios": "Usuários",
 };
 
+function hrefOf(item: Item) {
+  return item.tipo ? `/cadastros/${item.tipo}` : item.to;
+}
+
+function groupFor(path: string) {
+  if (path.startsWith("/cadastros/itens") || path.startsWith("/cadastros/consumo")) return "estoque";
+  if (path.startsWith("/cadastros/usuarios")) return "gestao";
+  if (path.startsWith("/cadastros/")) return "cadastros";
+  return MENUS.find((menu) => menu.items.some((item) => !item.tipo && item.to === path))?.id ?? "operacao";
+}
+
 function NavLinks({ path, role }: { path: string; role: Role }) {
-  const visible = NAV.filter((item) => canOpen(role, item.to));
+  const [opened, setOpened] = useState<string | null>(null);
+  const current = opened ?? groupFor(path);
   return (
-    <nav className="flex flex-1 flex-col gap-4 overflow-y-auto px-2 py-3">
-      {GROUPS.map((group) => {
-        const items = visible.filter((item) => item.group === group);
+    <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-3">
+      {MENUS.map((menu) => {
+        const items = menu.items.filter((item) => canOpen(role, hrefOf(item)));
         if (items.length === 0) return null;
+        const Icon = menu.icon;
+        const open = current === menu.id;
         return (
-          <div key={group}>
-            <p className="hidden px-3 pb-1 text-[11px] font-semibold tracking-wide text-muted uppercase md:block">{group}</p>
-            <div className="flex flex-col gap-0.5">
-              {items.map((item) => {
-                const active = path === item.to;
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    title={item.label}
-                    className={"flex h-10 items-center justify-center gap-2.5 rounded-xl px-2 text-sm md:justify-start md:px-3 " + (active ? "bg-mint font-medium text-white" : "text-fg hover:bg-panel-2")}
-                  >
-                    <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="hidden md:inline">{item.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
+          <div key={menu.id}>
+            <button type="button" onClick={() => setOpened(open ? "" : menu.id)} className={"flex h-10 w-full items-center gap-2 rounded-xl px-3 text-sm font-semibold " + (open ? "text-fg" : "text-muted hover:bg-panel-2")}>
+              <Icon className="size-4 shrink-0" aria-hidden="true" />
+              {menu.label}
+            </button>
+            {open ? (
+              <div className="mb-1 ml-4 border-l border-line">
+                {items.map((item) => {
+                  const href = hrefOf(item);
+                  const active = path === href;
+                  const className = "flex h-8 items-center rounded-lg px-3 text-sm " + (active ? "bg-mint font-medium text-white" : "text-fg hover:bg-panel-2");
+                  if (item.tipo) {
+                    return (
+                      <Link key={item.tipo} to="/cadastros/$tipo" params={{ tipo: item.tipo }} className={className}>
+                        {item.label}
+                      </Link>
+                    );
+                  }
+                  return (
+                    <Link key={item.to} to={item.to} className={className}>
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
         );
       })}
@@ -90,17 +174,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <AccessGate>
       <div className="flex h-screen bg-[#f3f3f3] text-fg">
-        <aside className="flex w-16 shrink-0 flex-col border-r border-line bg-white md:w-60">
-          <div className="flex h-16 items-center justify-center border-b border-line px-3 md:justify-start">
-            <span className="text-sm font-semibold text-mint md:hidden">F</span>
-            <img src="/logo-vanessa.svg" alt="Vanessa Klein" className="hidden h-7 w-auto md:block" />
+        <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-white">
+          <div className="flex h-16 items-center border-b border-line px-3">
+            <img src="/logo-vanessa.svg" alt="Vanessa Klein" className="h-7 w-auto" />
           </div>
           <NavLinks path={path} role={role} />
           <div className="border-t border-line p-2">
-            <p className="hidden truncate px-3 text-xs text-muted md:block">{userLabel} · {ROLE_LABEL[role]}</p>
-            <button type="button" onClick={logout} className="mt-1 flex h-10 w-full items-center justify-center gap-2 rounded-xl text-sm hover:bg-panel-2 md:justify-start md:px-3" title="Sair">
+            <p className="truncate px-3 text-xs text-muted">{userLabel} · {ROLE_LABEL[role]}</p>
+            <button type="button" onClick={logout} className="mt-1 flex h-10 w-full items-center gap-2 rounded-xl px-3 text-sm hover:bg-panel-2" title="Sair">
               <LogOut className="size-4" />
-              <span className="hidden md:inline">Sair</span>
+              Sair
             </button>
           </div>
         </aside>
